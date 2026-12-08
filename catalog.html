@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Учебный сайт :  Trip ro Japan ">
-    <title>Каталог товаров — Учебный интернет-магазин</title>
+    <meta name="description" content="Интерактивный каталог авторских фотографий из поездки с поиском, фильтрами и сортировкой.">
+    <title>Каталог товаров — OnlyFollowers</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/responsive.css">
     <script src="js/data.js" defer></script>
+    <script src="js/catalog.js" defer></script>
+    <script src="js/validation.js" defer></script>
     <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -47,44 +49,38 @@
     <section class="section">
         <h1 class="section__title">Каталог товаров</h1>
         <p class="section__text">
-            В каталоге собраны все товары магазина. Используйте фильтры слева,
-            чтобы выбрать категорию и диапазон цен.
+            В каталоге собраны авторские фотографии из поездки. Используйте поиск,
+            фильтр по категориям и цене, а также сортировку для быстрого подбора.
         </p>
     </section>
 
-    <section class="catalog-layout">
+    <section class="catalog-layout" aria-label="Каталог и фильтры">
         <aside class="catalog-filters">
             <h2 class="catalog-filters__title">Фильтры</h2>
 
-            <form class="filters-form" action="#" method="get">
-                <fieldset class="filters-form__group">
-                    <legend class="filters-form__legend">Категория</legend>
+            <form class="filters-form" id="catalog-filters-form" action="#" method="get">
+                <div class="filters-form__group">
+                    <label class="filters-form__legend filters-form__label" for="catalog-search">Поиск товара</label>
+                    <input
+                        class="filters-form__input"
+                        id="catalog-search"
+                        name="query"
+                        type="search"
+                        placeholder="Например: котята, рамен, Фудзи"
+                        autocomplete="off"
+                    >
+                </div>
 
-                    <label class="filters-form__option">
-                        <input type="checkbox" name="category" value="all" checked>
-                        Все фото
-                    </label>
-
-                    <label class="filters-form__option">
-                        <input type="checkbox" name="category" value="pets">
-                        Котята и щенки
-                    </label>
-
-                    <label class="filters-form__option">
-                        <input type="checkbox" name="category" value="food">
-                        Еда
-                    </label>
-
-                    <label class="filters-form__option">
-                        <input type="checkbox" name="category" value="cars">
-                        Машинки
-                    </label>
-
-                    <label class="filters-form__option">
-                        <input type="checkbox" name="category" value="places">
-                        Достопримечательности
-                    </label>
-                </fieldset>
+                <div class="filters-form__group">
+                    <label class="filters-form__legend filters-form__label" for="category-filter">Категория</label>
+                    <select class="filters-form__input" id="category-filter" name="category">
+                        <option value="all">Все категории</option>
+                        <option value="pets">Котята и щенки</option>
+                        <option value="food">Еда</option>
+                        <option value="cars">Машинки</option>
+                        <option value="places">Достопримечательности</option>
+                    </select>
+                </div>
 
                 <fieldset class="filters-form__group">
                     <legend class="filters-form__legend">Цена, руб.</legend>
@@ -93,188 +89,64 @@
                     <input class="filters-form__input" id="price-from" name="price-from" type="number" min="0" placeholder="0">
 
                     <label class="filters-form__label" for="price-to">До</label>
-                    <input class="filters-form__input" id="price-to" name="price-to" type="number" min="0" placeholder="2000">
+                    <input class="filters-form__input" id="price-to" name="price-to" type="number" min="0" placeholder="1500">
                 </fieldset>
 
-                <button class="button button--primary" type="submit">Применить</button>
-                <button class="button button--secondary" type="reset">Сбросить</button>
+                <fieldset class="filters-form__group">
+                    <legend class="filters-form__legend">Дополнительно</legend>
+
+                    <label class="filters-form__option">
+                        <input id="only-available" type="checkbox" name="only-available">
+                        Только в наличии
+                    </label>
+
+                    <label class="filters-form__option">
+                        <input id="only-favorites" type="checkbox" name="only-favorites">
+                        Только избранное
+                    </label>
+                </fieldset>
+
+                <button class="button button--secondary" type="reset">Сбросить фильтры</button>
             </form>
         </aside>
 
-        <section class="catalog-products">
-            <h2 class="catalog-products__title">Список товаров</h2>
-
-            <section class="catalog-group" id="pets" aria-labelledby="pets-title">
-                <h3 class="catalog-group__title" id="pets-title">Котята и щенки</h3>
-
-                <div class="products-grid">
-                    <article class="product-card">
-                        <span class="badge badge--hit product-card__badge">Хит</span>
-                        <img class="product-card__image" src="images/kittens-trio.jpg" srcset="images/responsive/kittens-trio-400.jpg 300w, images/kittens-trio.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Трое котят играют в вольере" width="800" height="1066" loading="lazy">
-                        <h4 class="product-card__title">Трое котят</h4>
-                        <p class="product-card__description">Пушистая компания в зоомагазине Токио.</p>
-                        <p class="product-card__price">Цена: 900 руб.</p>
-                        <div class="product-card__actions">
-                            <button class="button button--primary product-card__button" type="button" data-product="Трое котят">
-                                Заказать
-                            </button>
-                            <a class="button button--secondary" href="product.html">Подробнее</a>
-                        </div>
-                    </article>
-
-                    <article class="product-card">
-                        <img class="product-card__image" src="images/cat-sphynx.jpg" srcset="images/responsive/cat-sphynx-400.jpg 300w, images/cat-sphynx.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Сфинкс в полосатом свитере" width="800" height="1066" loading="lazy">
-                        <h4 class="product-card__title">Сфинкс в свитере</h4>
-                        <p class="product-card__description">Строгий взгляд и тёплый свитер.</p>
-                        <p class="product-card__price">Цена: 700 руб.</p>
-                        <div class="product-card__actions">
-                            <button class="button button--primary product-card__button" type="button" data-product="Сфинкс в свитере">
-                                Заказать
-                            </button>
-                        </div>
-                    </article>
-
-                    <article class="product-card">
-                        <span class="badge badge--new product-card__badge">Новинка</span>
-                        <img class="product-card__image" src="images/cat-sphynx-smile.jpg" srcset="images/responsive/cat-sphynx-smile-400.jpg 300w, images/cat-sphynx-smile.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Сфинкс зажмурился от удовольствия" width="800" height="1066" loading="lazy">
-                        <h4 class="product-card__title">Довольный сфинкс</h4>
-                        <p class="product-card__description">Тот же сфинкс, но уже в настроении.</p>
-                        <p class="product-card__price">Цена: 750 руб.</p>
-                        <div class="product-card__actions">
-                            <button class="button button--primary product-card__button" type="button" data-product="Довольный сфинкс">
-                                Заказать
-                            </button>
-                        </div>
-                    </article>
-
-                    <article class="product-card">
-                        <img class="product-card__image" src="images/kitten-ragdoll.jpg" srcset="images/responsive/kitten-ragdoll-400.jpg 300w, images/kitten-ragdoll.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Котёнок рэгдолл с голубыми глазами" width="800" height="1066" loading="lazy">
-                        <h4 class="product-card__title">Котёнок рэгдолл</h4>
-                        <p class="product-card__description">Голубые глаза и пушистые лапки.</p>
-                        <p class="product-card__price">Цена: 650 руб.</p>
-                        <div class="product-card__actions">
-                            <button class="button button--primary product-card__button" type="button" data-product="Котёнок рэгдолл">
-                                Заказать
-                            </button>
-                        </div>
-                    </article>
-
-                    <article class="product-card product-card--unavailable">
-                        <img class="product-card__image" src="images/puppy-poodle.jpg" srcset="images/responsive/puppy-poodle-400.jpg 300w, images/puppy-poodle.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Рыжий щенок той-пуделя" width="800" height="1066" loading="lazy">
-                        <h4 class="product-card__title">Щенок пуделя</h4>
-                        <p class="product-card__description">Рыжий кудрявый той-пудель.</p>
-                        <p class="product-card__price">Цена: 600 руб.</p>
-                        <div class="product-card__actions">
-                            <button class="button button--primary" type="button" disabled>Продано</button>
-                        </div>
-                    </article>
+        <section class="catalog-products" aria-labelledby="catalog-list-title">
+            <div class="catalog-toolbar">
+                <div>
+                    <h2 class="catalog-products__title" id="catalog-list-title">Список товаров</h2>
+                    <p class="catalog-count" aria-live="polite">Загрузка товаров...</p>
                 </div>
-            </section>
 
-            <section class="catalog-group" id="food" aria-labelledby="food-title">
-                <h3 class="catalog-group__title" id="food-title">Еда</h3>
+                <div class="catalog-toolbar__controls">
+                    <div class="catalog-toolbar__field">
+                        <label class="catalog-toolbar__label" for="sort-select">Сортировка</label>
+                        <select class="filters-form__input catalog-toolbar__select" id="sort-select" name="sort">
+                            <option value="default">По умолчанию</option>
+                            <option value="price-asc">Сначала дешевле</option>
+                            <option value="price-desc">Сначала дороже</option>
+                            <option value="title-asc">По названию А–Я</option>
+                            <option value="rating-desc">По рейтингу</option>
+                        </select>
+                    </div>
 
-                <div class="products-grid">
-                    <article class="product-card product-card--featured">
-                        <span class="badge badge--new product-card__badge">Новинка</span>
-                        <img class="product-card__image" src="images/ramen-tonkotsu.jpg" srcset="images/responsive/ramen-tonkotsu-400.jpg 300w, images/ramen-tonkotsu.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Миска рамена тонкоцу" width="800" height="1066" loading="lazy">
-                        <h4 class="product-card__title">Рамен тонкоцу</h4>
-                        <p class="product-card__description">Густой свиной бульон и тонкая лапша.</p>
-                        <p class="product-card__price">Цена: 500 руб.</p>
-                        <div class="product-card__actions">
-                            <button class="button button--primary product-card__button" type="button" data-product="Рамен тонкоцу">
-                                Заказать
-                            </button>
-                        </div>
-                    </article>
-
-                    <article class="product-card">
-                        <img class="product-card__image" src="images/ramen-iekei.jpg" srcset="images/responsive/ramen-iekei-400.jpg 300w, images/ramen-iekei.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Рамен иэкэй с нори, яйцом и чашу" width="800" height="1066" loading="lazy">
-                        <h4 class="product-card__title">Рамен иэкэй</h4>
-                        <p class="product-card__description">Нори, яйцо и свинина чашу.</p>
-                        <p class="product-card__price">Цена: 550 руб.</p>
-                        <div class="product-card__actions">
-                            <button class="button button--primary product-card__button" type="button" data-product="Рамен иэкэй">
-                                Заказать
-                            </button>
-                        </div>
-                    </article>
-
-                    <article class="product-card">
-                        <img class="product-card__image" src="images/dessert-matcha.jpg" srcset="images/responsive/dessert-matcha-400.jpg 300w, images/dessert-matcha.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Десерт с матчей в раменной" width="800" height="1066" loading="lazy">
-                        <h4 class="product-card__title">Десерт с матчей</h4>
-                        <p class="product-card__description">Зелёный десерт после рамена.</p>
-                        <p class="product-card__price">Цена: 450 руб.</p>
-                        <div class="product-card__actions">
-                            <button class="button button--primary product-card__button" type="button" data-product="Десерт с матчей">
-                                Заказать
-                            </button>
-                        </div>
-                    </article>
+                    <div class="catalog-toolbar__field">
+                        <label class="catalog-toolbar__label" for="per-page-select">На странице</label>
+                        <select class="filters-form__input catalog-toolbar__select" id="per-page-select" name="per-page">
+                            <option value="6" selected>6 фото</option>
+                            <option value="12">Все (12)</option>
+                        </select>
+                    </div>
                 </div>
-            </section>
+            </div>
 
-            <section class="catalog-group" id="cars" aria-labelledby="cars-title">
-                <h3 class="catalog-group__title" id="cars-title">Машинки</h3>
+            <div class="catalog-empty" hidden>
+                <p class="catalog-empty__text">По выбранным условиям товары не найдены.</p>
+                <button class="button button--primary" type="button" data-reset-filters>Показать все товары</button>
+            </div>
 
-                <div class="products-grid">
-                    <article class="product-card product-card--discount">
-                        <span class="badge badge--sale product-card__badge">−10%</span>
-                        <img class="product-card__image" src="images/porsche-911.jpg" srcset="images/responsive/porsche-911-400.jpg 300w, images/porsche-911.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Porsche 911 в ливрее Gulf и Heuer" width="800" height="1066" loading="lazy">
-                        <h4 class="product-card__title">Porsche 911 Gulf</h4>
-                        <p class="product-card__description">Классика в гоночной ливрее. Скидка 10%.</p>
-                        <p class="product-card__price">Цена: 1080 руб.</p>
-                        <div class="product-card__actions">
-                            <button class="button button--primary product-card__button" type="button" data-product="Porsche 911 Gulf">
-                                Заказать
-                            </button>
-                        </div>
-                    </article>
-                </div>
-            </section>
+            <div class="products-grid" data-products-container></div>
 
-            <section class="catalog-group" id="places" aria-labelledby="places-title">
-                <h3 class="catalog-group__title" id="places-title">Достопримечательности</h3>
-
-                <div class="products-grid">
-                    <article class="product-card">
-                        <span class="badge badge--hit product-card__badge">Хит</span>
-                        <img class="product-card__image" src="images/fuji-coast.jpg" srcset="images/responsive/fuji-coast-400.jpg 300w, images/fuji-coast.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Вид на гору Фудзи с побережья" width="800" height="1066" loading="lazy">
-                        <h4 class="product-card__title">Фудзи с побережья</h4>
-                        <p class="product-card__description">Фудзияма над облаками и океаном.</p>
-                        <p class="product-card__price">Цена: 1000 руб.</p>
-                        <div class="product-card__actions">
-                            <button class="button button--primary product-card__button" type="button" data-product="Фудзи с побережья">
-                                Заказать
-                            </button>
-                        </div>
-                    </article>
-
-                    <article class="product-card">
-                        <img class="product-card__image" src="images/kaws-doha.jpg" srcset="images/responsive/kaws-doha-400.jpg 300w, images/kaws-doha.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Деревянная статуя KAWS в аэропорту Дохи" width="800" height="1066" loading="lazy">
-                        <h4 class="product-card__title">Статуя KAWS</h4>
-                        <p class="product-card__description">Огромная фигура в аэропорту Дохи.</p>
-                        <p class="product-card__price">Цена: 800 руб.</p>
-                        <div class="product-card__actions">
-                            <button class="button button--primary product-card__button" type="button" data-product="Статуя KAWS">
-                                Заказать
-                            </button>
-                        </div>
-                    </article>
-
-                    <article class="product-card">
-                        <img class="product-card__image" src="images/garden-doha.jpg" srcset="images/responsive/garden-doha-400.jpg 300w, images/garden-doha.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Тропический сад под куполом аэропорта Дохи" width="800" height="1066" loading="lazy">
-                        <h4 class="product-card__title">Сад под куполом</h4>
-                        <p class="product-card__description">Джунгли прямо в терминале аэропорта.</p>
-                        <p class="product-card__price">Цена: 850 руб.</p>
-                        <div class="product-card__actions">
-                            <button class="button button--primary product-card__button" type="button" data-product="Сад под куполом">
-                                Заказать
-                            </button>
-                        </div>
-                    </article>
-                </div>
-            </section>
+            <nav class="pagination" data-pagination-container aria-label="Пагинация каталога" hidden></nav>
         </section>
     </section>
 </main>
@@ -287,83 +159,73 @@
 <a class="to-top" href="#" aria-label="Вернуться наверх страницы">↑ Наверх</a>
 
 <dialog class="order-dialog" id="order-dialog" aria-labelledby="order-dialog-title">
-    <h2 class="order-dialog__title" id="order-dialog-title">Оформление заявки</h2>
+    <h2 class="order-dialog__title" id="order-dialog-title">Быстрое оформление заявки</h2>
     <p class="order-dialog__product" id="order-dialog-product"></p>
 
-    <form class="order-form" id="order-form" action="#" method="post" novalidate>
+    <form class="order-form" id="modal-order-form" action="#" method="post" novalidate>
         <input id="selected-product" name="selected-product" type="hidden">
 
         <div class="order-form__field">
-            <label class="order-form__label" for="order-name">Имя</label>
+            <label class="order-form__label" for="modal-order-name">Имя <span class="order-form__required" aria-hidden="true">*</span></label>
             <input
                 class="order-form__input"
-                id="order-name"
+                id="modal-order-name"
                 name="name"
                 type="text"
                 placeholder="Введите ваше имя"
-                minlength="2"
                 autocomplete="given-name"
                 required
             >
+            <p class="form-error" id="modal-name-error" data-error-for="name"></p>
         </div>
 
         <div class="order-form__field">
-            <label class="order-form__label" for="order-email">E-mail</label>
+            <label class="order-form__label" for="modal-order-email">E-mail <span class="order-form__required" aria-hidden="true">*</span></label>
             <input
                 class="order-form__input"
-                id="order-email"
+                id="modal-order-email"
                 name="email"
                 type="email"
                 placeholder="example@mail.ru"
                 autocomplete="email"
                 required
             >
+            <p class="form-error" id="modal-email-error" data-error-for="email"></p>
         </div>
 
         <div class="order-form__field">
-            <label class="order-form__label" for="order-phone">Телефон</label>
+            <label class="order-form__label" for="modal-order-phone">Телефон <span class="order-form__required" aria-hidden="true">*</span></label>
             <input
                 class="order-form__input"
-                id="order-phone"
+                id="modal-order-phone"
                 name="phone"
                 type="tel"
                 inputmode="tel"
                 placeholder="+7 (900) 000-00-00"
-                pattern="^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$"
-                aria-describedby="order-phone-hint"
                 required
             >
-            <small class="order-form__hint" id="order-phone-hint">Формат: +7 (900) 000-00-00</small>
+            <small class="order-form__hint">Формат: +7 (900) 000-00-00</small>
+            <p class="form-error" id="modal-phone-error" data-error-for="phone"></p>
         </div>
 
         <div class="order-form__field">
-            <label class="order-form__label" for="order-date">Дата связи</label>
-            <input
-                class="order-form__input"
-                id="order-date"
-                name="date"
-                type="date"
-            >
-        </div>
-
-        <div class="order-form__field">
-            <label class="order-form__label" for="order-topic">Тема заявки</label>
-            <select class="order-form__select" id="order-topic" name="topic" required>
-                <option value="">Выберите тему</option>
-                <option value="product">Заказ товара</option>
+            <label class="order-form__label" for="modal-order-topic">Тема заявки <span class="order-form__required" aria-hidden="true">*</span></label>
+            <select class="order-form__select" id="modal-order-topic" name="topic" required>
+                <option value="product" selected>Заказ фотографии</option>
                 <option value="consultation">Консультация</option>
-                <option value="delivery">Доставка</option>
+                <option value="delivery">Вопрос по доставке файла</option>
             </select>
+            <p class="form-error" id="modal-topic-error" data-error-for="topic"></p>
         </div>
 
         <div class="order-form__field">
-            <label class="order-form__label" for="order-comment">Комментарий</label>
+            <label class="order-form__label" for="modal-order-comment">Комментарий</label>
             <textarea
                 class="order-form__textarea"
-                id="order-comment"
+                id="modal-order-comment"
                 name="comment"
-                rows="4"
-                placeholder="Укажите дополнительную информацию"
+                rows="3"
+                placeholder="Укажите пожелания к формату файла"
             ></textarea>
         </div>
 
@@ -371,14 +233,17 @@
             <label class="order-form__label">
                 <input
                     class="order-form__checkbox"
-                    id="order-agreement"
+                    id="modal-order-agreement"
                     name="agreement"
                     type="checkbox"
                     required
                 >
-                Я согласен на обработку данных
+                Я согласен на обработку данных <span class="order-form__required" aria-hidden="true">*</span>
             </label>
+            <p class="form-error" id="modal-agreement-error" data-error-for="agreement"></p>
         </div>
+
+        <p class="form-message" aria-live="polite"></p>
 
         <div class="order-form__actions">
             <button class="button button--secondary" type="button" id="close-order-dialog">Закрыть</button>
@@ -387,8 +252,6 @@
     </form>
 </dialog>
 
-<p class="success-message" id="success-message" role="status" hidden>
-    Форма успешно отправлена!
-</p>
+<p class="success-message" id="success-message" role="status" hidden></p>
 </body>
 </html>
