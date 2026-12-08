@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Корзина выбранных фотографий с расчётом скидок и промокодами.">
+    <title>Корзина — OnlyFollowers</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <script src="js/data.js" defer></script>
+    <script src="js/storage.js" defer></script>
+    <script src="js/cart.js" defer></script>
+    <script src="js/main.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Перейти к основному содержимому</a>
+<header class="site-header">
+    <div class="site-header__inner">
+        <a class="site-header__logo" href="index.html">OnlyFollowers</a>
+
+        <nav class="site-nav" aria-label="Основная навигация">
+            <ul class="site-nav__list">
+                <li class="site-nav__item">
+                    <a class="site-nav__link" href="index.html">Главная</a>
+                </li>
+                <li class="site-nav__item">
+                    <a class="site-nav__link" href="catalog.html">Каталог</a>
+                </li>
+                <li class="site-nav__item">
+                    <a class="site-nav__link site-nav__link--active" href="cart.html" aria-current="page">
+                        Корзина <span class="nav-counter" data-cart-count>0</span>
+                    </a>
+                </li>
+                <li class="site-nav__item">
+                    <a class="site-nav__link" href="catalog.html?favorites=1">
+                        ♥ <span class="nav-counter" data-favorites-count>0</span>
+                    </a>
+                </li>
+                <li class="site-nav__item">
+                    <a class="site-nav__link" href="order.html">Заявка</a>
+                </li>
+                <li class="site-nav__item">
+                    <a class="site-nav__link" href="contacts.html">Контакты</a>
+                </li>
+            </ul>
+        </nav>
+
+        <button class="button button--secondary theme-toggle" id="theme-toggle" type="button" aria-pressed="false">
+            ☾ Тёмная
+        </button>
+    </div>
+</header>
+
+<main class="site-main" id="main" tabindex="-1">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки">
+        <a class="breadcrumbs__link" href="index.html">Главная</a>
+        <span class="breadcrumbs__current" aria-current="page">Корзина</span>
+    </nav>
+
+    <section class="section">
+        <h1 class="section__title">Корзина</h1>
+        <p class="section__text">
+            Проверьте выбранные фотографии, измените количество или примените промокод
+            (<code>JAPAN10</code> — 10%, <code>FUJI15</code> — 15%). Состояние сохраняется в <code>localStorage</code>.
+        </p>
+
+        <div class="catalog-empty" data-cart-empty>
+            <p class="catalog-empty__text">Ваша корзина пока пуста.</p>
+            <a class="button button--primary" href="catalog.html">Перейти в каталог</a>
+        </div>
+
+        <div class="cart-layout" data-cart-content hidden>
+            <div class="cart-items" data-cart-container aria-live="polite"></div>
+
+            <aside class="cart-sidebar" aria-label="Итог заказа">
+                <h2 class="cart-sidebar__title">Ваш заказ</h2>
+
+                <form class="promo-form" id="promo-form" action="#" method="post" novalidate>
+                    <label class="order-form__label" for="promo-code-input">Промокод</label>
+                    <div class="promo-form__row">
+                        <input
+                            class="order-form__input"
+                            id="promo-code-input"
+                            name="promo"
+                            type="text"
+                            placeholder="JAPAN10 или FUJI15"
+                            autocomplete="off"
+                        >
+                        <button class="button button--secondary" type="submit">Применить</button>
+                    </div>
+                    <button class="button button--secondary promo-form__reset" id="promo-reset-button" type="button" hidden>
+                        Отменить промокод
+                    </button>
+                    <p class="form-message" id="promo-message" aria-live="polite"></p>
+                </form>
+
+                <div class="cart-summary" data-cart-summary aria-live="polite"></div>
+
+                <div class="cart-sidebar__actions">
+                    <a class="button button--primary" href="order.html?source=cart">Оформить заявку</a>
+                    <button class="button button--secondary" id="clear-cart-button" type="button">Очистить корзину</button>
+                </div>
+            </aside>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <p class="site-footer__text">&copy; 2026 Учебный проект. Все права защищены.</p>
+    <p class="site-footer__text">Дисциплина: Фронтенд и бэкенд разработка</p>
+</footer>
+
+<a class="to-top" href="#" aria-label="Вернуться наверх страницы">↑ Наверх</a>
+</body>
+</html>

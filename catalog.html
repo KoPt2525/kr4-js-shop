@@ -11,6 +11,9 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/responsive.css">
     <script src="js/data.js" defer></script>
+    <script src="js/storage.js" defer></script>
+    <script src="js/cart.js" defer></script>
+    <script src="js/modal.js" defer></script>
     <script src="js/catalog.js" defer></script>
     <script src="js/validation.js" defer></script>
     <script src="js/main.js" defer></script>
@@ -30,13 +33,27 @@
                     <a class="site-nav__link site-nav__link--active" href="catalog.html" aria-current="page">Каталог</a>
                 </li>
                 <li class="site-nav__item">
-                    <a class="site-nav__link" href="order.html">Оформить заявку</a>
+                    <a class="site-nav__link" href="cart.html">
+                        Корзина <span class="nav-counter" data-cart-count>0</span>
+                    </a>
+                </li>
+                <li class="site-nav__item">
+                    <a class="site-nav__link" href="catalog.html?favorites=1">
+                        ♥ <span class="nav-counter" data-favorites-count>0</span>
+                    </a>
+                </li>
+                <li class="site-nav__item">
+                    <a class="site-nav__link" href="order.html">Заявка</a>
                 </li>
                 <li class="site-nav__item">
                     <a class="site-nav__link" href="contacts.html">Контакты</a>
                 </li>
             </ul>
         </nav>
+
+        <button class="button button--secondary theme-toggle" id="theme-toggle" type="button" aria-pressed="false">
+            ☾ Тёмная
+        </button>
     </div>
 </header>
 

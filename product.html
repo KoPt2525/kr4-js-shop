@@ -3,13 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Фото «Трое котят»: описание, характеристики и цена.">
+    <meta name="description" content="Подробная карточка фотографии: описание, характеристики и цена.">
     <title>Трое котят — OnlyFollowers</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/responsive.css">
+    <script src="js/data.js" defer></script>
+    <script src="js/storage.js" defer></script>
+    <script src="js/cart.js" defer></script>
+    <script src="js/modal.js" defer></script>
+    <script src="js/validation.js" defer></script>
+    <script src="js/main.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Перейти к основному содержимому</a>
@@ -26,13 +32,27 @@
                     <a class="site-nav__link site-nav__link--active" href="catalog.html">Каталог</a>
                 </li>
                 <li class="site-nav__item">
-                    <a class="site-nav__link" href="order.html">Оформить заявку</a>
+                    <a class="site-nav__link" href="cart.html">
+                        Корзина <span class="nav-counter" data-cart-count>0</span>
+                    </a>
+                </li>
+                <li class="site-nav__item">
+                    <a class="site-nav__link" href="catalog.html?favorites=1">
+                        ♥ <span class="nav-counter" data-favorites-count>0</span>
+                    </a>
+                </li>
+                <li class="site-nav__item">
+                    <a class="site-nav__link" href="order.html">Заявка</a>
                 </li>
                 <li class="site-nav__item">
                     <a class="site-nav__link" href="contacts.html">Контакты</a>
                 </li>
             </ul>
         </nav>
+
+        <button class="button button--secondary theme-toggle" id="theme-toggle" type="button" aria-pressed="false">
+            ☾ Тёмная
+        </button>
     </div>
 </header>
 
@@ -41,74 +61,89 @@
         <a class="breadcrumbs__link" href="index.html">Главная</a>
         <span class="breadcrumbs__separator" aria-hidden="true">/</span>
         <a class="breadcrumbs__link" href="catalog.html">Каталог</a>
-        <span class="breadcrumbs__current" aria-current="page">Трое котят</span>
+        <span class="breadcrumbs__current" data-product-breadcrumb aria-current="page">Трое котят</span>
     </nav>
 
-    <article class="product">
+    <article class="product" data-product-detail>
         <div class="product__media">
-            <span class="badge badge--hit product__badge">Хит</span>
-            <img class="product__image" src="images/kittens-trio.jpg" srcset="images/responsive/kittens-trio-400.jpg 300w, images/kittens-trio.jpg 800w" sizes="(min-width: 1150px) 520px, (min-width: 600px) 50vw, 100vw" alt="Трое котят играют в вольере зоомагазина" width="800" height="1066">
+            <span class="badge badge--hit product__badge" data-product-badge>Хит</span>
+            <img
+                class="product__image"
+                data-product-image
+                src="images/kittens-trio.jpg"
+                srcset="images/responsive/kittens-trio-400.jpg 300w, images/kittens-trio.jpg 800w"
+                sizes="(min-width: 1150px) 520px, (min-width: 600px) 50vw, 100vw"
+                alt="Трое котят играют в вольере зоомагазина"
+                width="800"
+                height="1066"
+            >
         </div>
 
         <div class="product__info">
-            <p class="product__category">Категория: Котята и щенки</p>
-            <h1 class="product__title">Трое котят</h1>
-            <p class="product__description">
+            <p class="product__category" data-product-category>Категория: Котята и щенки</p>
+            <h1 class="product__title" data-product-title>Трое котят</h1>
+            <p class="product__description" data-product-description>
                 Трое котят — рыжеватый, белый и трёхцветный — играют в вольере
                 зоомагазина в Японии. Тёплая домашняя фотография: подойдёт
                 для обоев, открытки или поста в соцсетях.
             </p>
-            <p class="product__price">900 руб.</p>
-            <p class="product__stock">В наличии</p>
+            <p class="product__price" data-product-price>900 руб.</p>
+            <p class="product__stock" data-product-stock>В наличии</p>
 
             <div class="product__actions">
-                <a class="button button--primary" href="order.html">Оформить заявку</a>
-                <a class="button button--secondary" href="catalog.html">Вернуться в каталог</a>
+                <button class="button button--primary" type="button" data-detail-add-cart>Добавить в корзину</button>
+                <button class="button button--secondary" type="button" data-detail-quick-order>Быстрый заказ</button>
+                <button class="button button--secondary" type="button" data-detail-favorite aria-pressed="false">♡ В избранное</button>
+                <a class="button button--secondary" href="catalog.html">В каталог</a>
             </div>
         </div>
     </article>
 
     <section class="section">
         <div class="table-wrapper" role="region" aria-label="Характеристики товара" tabindex="0">
-        <table class="product-table">
-            <caption class="product-table__caption">Характеристики фото</caption>
-            <thead>
-                <tr class="product-table__row">
-                    <th class="product-table__head-cell" scope="col">Параметр</th>
-                    <th class="product-table__head-cell" scope="col">Значение</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr class="product-table__row">
-                    <th class="product-table__cell product-table__cell--name" scope="row">Категория</th>
-                    <td class="product-table__cell">Котята и щенки</td>
-                </tr>
-                <tr class="product-table__row">
-                    <th class="product-table__cell product-table__cell--name" scope="row">Цена</th>
-                    <td class="product-table__cell">900 руб.</td>
-                </tr>
-                <tr class="product-table__row">
-                    <th class="product-table__cell product-table__cell--name" scope="row">Наличие</th>
-                    <td class="product-table__cell">В наличии</td>
-                </tr>
-                <tr class="product-table__row">
-                    <th class="product-table__cell product-table__cell--name" scope="row">Формат</th>
-                    <td class="product-table__cell">Цифровой файл JPEG</td>
-                </tr>
-                <tr class="product-table__row">
-                    <th class="product-table__cell product-table__cell--name" scope="row">Место съёмки</th>
-                    <td class="product-table__cell">Япония</td>
-                </tr>
-                <tr class="product-table__row">
-                    <th class="product-table__cell product-table__cell--name" scope="row">Лицензия</th>
-                    <td class="product-table__cell">Личное использование</td>
-                </tr>
-                <tr class="product-table__row">
-                    <th class="product-table__cell product-table__cell--name" scope="row">Доставка</th>
-                    <td class="product-table__cell">Ссылка на e-mail в течение дня</td>
-                </tr>
-            </tbody>
-        </table>
+            <table class="product-table">
+                <caption class="product-table__caption">Характеристики фото</caption>
+                <thead>
+                    <tr class="product-table__row">
+                        <th class="product-table__head-cell" scope="col">Параметр</th>
+                        <th class="product-table__head-cell" scope="col">Значение</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="product-table__row">
+                        <th class="product-table__cell product-table__cell--name" scope="row">Категория</th>
+                        <td class="product-table__cell" data-spec-category>Котята и щенки</td>
+                    </tr>
+                    <tr class="product-table__row">
+                        <th class="product-table__cell product-table__cell--name" scope="row">Цена</th>
+                        <td class="product-table__cell" data-spec-price>900 руб.</td>
+                    </tr>
+                    <tr class="product-table__row">
+                        <th class="product-table__cell product-table__cell--name" scope="row">Рейтинг</th>
+                        <td class="product-table__cell" data-spec-rating>4.9 / 5.0</td>
+                    </tr>
+                    <tr class="product-table__row">
+                        <th class="product-table__cell product-table__cell--name" scope="row">Наличие</th>
+                        <td class="product-table__cell" data-spec-stock>В наличии</td>
+                    </tr>
+                    <tr class="product-table__row">
+                        <th class="product-table__cell product-table__cell--name" scope="row">Формат</th>
+                        <td class="product-table__cell">Цифровой файл JPEG</td>
+                    </tr>
+                    <tr class="product-table__row">
+                        <th class="product-table__cell product-table__cell--name" scope="row">Место съёмки</th>
+                        <td class="product-table__cell" data-spec-location>Токио, Япония</td>
+                    </tr>
+                    <tr class="product-table__row">
+                        <th class="product-table__cell product-table__cell--name" scope="row">Лицензия</th>
+                        <td class="product-table__cell">Личное использование</td>
+                    </tr>
+                    <tr class="product-table__row">
+                        <th class="product-table__cell product-table__cell--name" scope="row">Доставка</th>
+                        <td class="product-table__cell">Ссылка на e-mail в течение дня</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </section>
 
@@ -127,5 +162,60 @@
 </footer>
 
 <a class="to-top" href="#" aria-label="Вернуться наверх страницы">↑ Наверх</a>
+
+<dialog class="order-dialog" id="order-dialog" aria-labelledby="order-dialog-title">
+    <h2 class="order-dialog__title" id="order-dialog-title">Быстрое оформление заявки</h2>
+    <p class="order-dialog__product" id="order-dialog-product"></p>
+
+    <form class="order-form" id="modal-order-form" action="#" method="post" novalidate>
+        <input id="selected-product" name="selected-product" type="hidden">
+
+        <div class="order-form__field">
+            <label class="order-form__label" for="detail-order-name">Имя <span class="order-form__required" aria-hidden="true">*</span></label>
+            <input class="order-form__input" id="detail-order-name" name="name" type="text" placeholder="Введите ваше имя" autocomplete="given-name" required>
+            <p class="form-error" id="detail-name-error" data-error-for="name"></p>
+        </div>
+
+        <div class="order-form__field">
+            <label class="order-form__label" for="detail-order-email">E-mail <span class="order-form__required" aria-hidden="true">*</span></label>
+            <input class="order-form__input" id="detail-order-email" name="email" type="email" placeholder="example@mail.ru" autocomplete="email" required>
+            <p class="form-error" id="detail-email-error" data-error-for="email"></p>
+        </div>
+
+        <div class="order-form__field">
+            <label class="order-form__label" for="detail-order-phone">Телефон <span class="order-form__required" aria-hidden="true">*</span></label>
+            <input class="order-form__input" id="detail-order-phone" name="phone" type="tel" inputmode="tel" placeholder="+7 (900) 000-00-00" required>
+            <small class="order-form__hint">Формат: +7 (900) 000-00-00</small>
+            <p class="form-error" id="detail-phone-error" data-error-for="phone"></p>
+        </div>
+
+        <div class="order-form__field">
+            <label class="order-form__label" for="detail-order-topic">Тема заявки <span class="order-form__required" aria-hidden="true">*</span></label>
+            <select class="order-form__select" id="detail-order-topic" name="topic" required>
+                <option value="product" selected>Заказ фотографии</option>
+                <option value="consultation">Консультация</option>
+                <option value="delivery">Вопрос по доставке файла</option>
+            </select>
+            <p class="form-error" id="detail-topic-error" data-error-for="topic"></p>
+        </div>
+
+        <div class="order-form__field order-form__field--checkbox">
+            <label class="order-form__label">
+                <input class="order-form__checkbox" id="detail-order-agreement" name="agreement" type="checkbox" required>
+                Я согласен на обработку данных <span class="order-form__required" aria-hidden="true">*</span>
+            </label>
+            <p class="form-error" id="detail-agreement-error" data-error-for="agreement"></p>
+        </div>
+
+        <p class="form-message" aria-live="polite"></p>
+
+        <div class="order-form__actions">
+            <button class="button button--secondary" type="button" id="close-order-dialog">Закрыть</button>
+            <button class="button button--primary" type="submit">Отправить заявку</button>
+        </div>
+    </form>
+</dialog>
+
+<p class="success-message" id="success-message" role="status" hidden></p>
 </body>
 </html>
