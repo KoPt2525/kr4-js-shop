@@ -11,10 +11,16 @@ img { max-width: 100%; height: auto; }
 .advantages-list, .products-grid, .product { grid-template-columns: minmax(0, 1fr); }
 .catalog-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "filters" "products"; }
 .catalog-filters { position: static; }
-.catalog-products, .product__info { min-width: 0; }
+.catalog-products, .product__info, .cart-items { min-width: 0; }
 .order-form--page { padding: 16px; }
 .table-wrapper { max-width: 100%; overflow-x: auto; }
-.product-table { min-width: 480px; background: #fff; }
+.cart-layout { grid-template-columns: minmax(0, 1fr); }
+.cart-item { grid-template-columns: minmax(0, 1fr); text-align: left; }
+.cart-item__controls { align-items: flex-start; }
+.cart-sidebar { position: static; }
+.promo-form__row { flex-wrap: wrap; }
+.theme-toggle { align-self: center; }
+.product-table { min-width: 480px; background: var(--color-bg); }
 .to-top { right: 12px; bottom: 12px; }
 
 /* Доступная клавиатурная навигация и заметный фокус. */
@@ -28,6 +34,8 @@ img { max-width: 100%; height: auto; }
 @media (min-width: 600px) {
     .advantages-list, .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .product { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cart-item { grid-template-columns: 140px 1fr auto; }
+    .cart-item__controls { align-items: flex-end; }
     .hero { padding: 32px 24px; }
 }
 
@@ -36,11 +44,15 @@ img { max-width: 100%; height: auto; }
     .site-main { padding: 24px; }
     .advantages-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .catalog-layout { grid-template-columns: 220px minmax(0, 1fr); grid-template-areas: "filters products"; }
+    .catalog-filters { position: sticky; top: 100px; }
+    .site-header { position: sticky; top: 0; }
 }
 
 @media (min-width: 1024px) {
     .products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .catalog-layout { grid-template-columns: 260px minmax(0, 1fr); }
+    .cart-layout { grid-template-columns: minmax(0, 1fr) 340px; }
+    .cart-sidebar { position: sticky; top: 100px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
