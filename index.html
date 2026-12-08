@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Каталог авторских фотографий, информация о товарах и оформление заявки.">
+    <title>Главная — OnlyFollowers</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <script src="js/main.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Перейти к основному содержимому</a>
+<header class="site-header">
+    <div class="site-header__inner">
+        <a class="site-header__logo" href="index.html">OnlyFollowers</a>
+
+        <nav class="site-nav" aria-label="Основная навигация">
+            <ul class="site-nav__list">
+                <li class="site-nav__item">
+                    <a class="site-nav__link site-nav__link--active" href="index.html" aria-current="page">Главная</a>
+                </li>
+                <li class="site-nav__item">
+                    <a class="site-nav__link" href="catalog.html">Каталог</a>
+                </li>
+                <li class="site-nav__item">
+                    <a class="site-nav__link" href="order.html">Оформить заявку</a>
+                </li>
+                <li class="site-nav__item">
+                    <a class="site-nav__link" href="contacts.html">Контакты</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<main class="site-main" id="main" tabindex="-1">
+    <section class="hero">
+        <h1 class="hero__title">Интернет-магазин для продажи контента</h1>
+        <p class="hero__text">
+            Многостраничный HTML/CSS-сайт интернет-магазина: каталог с фильтрами,
+            подробная карточка товара, оформление заявки и контакты.
+        </p>
+        <div class="hero__actions">
+            <a class="button button--primary" href="#popular">Перейти к товарам</a>
+            <a class="button button--secondary" href="catalog.html">Открыть каталог</a>
+        </div>
+    </section>
+
+    <section class="section" id="advantages">
+        <h2 class="section__title">Преимущества магазинчика</h2>
+
+        <ul class="advantages-list">
+            <li class="advantages-list__item">
+                <h3 class="advantages-list__title">Быстрая заявка</h3>
+                <p class="advantages-list__text">Оформить заказ можно прямо из карточки товара за пару минут.</p>
+            </li>
+            <li class="advantages-list__item">
+                <h3 class="advantages-list__title">Понятный каталог</h3>
+                <p class="advantages-list__text">Товары разбиты по категориям, есть фильтры по цене.</p>
+            </li>
+            <li class="advantages-list__item">
+                <h3 class="advantages-list__title">Подробные характеристики</h3>
+                <p class="advantages-list__text">У каждого товара есть таблица параметров и описание.</p>
+            </li>
+        </ul>
+    </section>
+
+    <section class="section" id="popular">
+        <h2 class="section__title">Популярные товары</h2>
+
+        <div class="products-grid">
+            <article class="product-card">
+                <span class="badge badge--hit product-card__badge">Хит</span>
+                <img class="product-card__image" src="images/kittens-trio.jpg" srcset="images/responsive/kittens-trio-400.jpg 300w, images/kittens-trio.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Трое котят играют в вольере" width="800" height="1066">
+                <p class="product-card__category">Котята и щенки</p>
+                <h3 class="product-card__title">Трое котят</h3>
+                <p class="product-card__description">Пушистая компания в зоомагазине Токио.</p>
+                <p class="product-card__price">Цена: 900 руб.</p>
+                <div class="product-card__actions">
+                    <button class="button button--primary product-card__button" type="button" data-product="Трое котят">
+                        Заказать
+                    </button>
+                    <a class="button button--secondary" href="product.html">Подробнее</a>
+                </div>
+            </article>
+
+            <article class="product-card product-card--featured">
+                <span class="badge badge--new product-card__badge">Новинка</span>
+                <img class="product-card__image" src="images/ramen-tonkotsu.jpg" srcset="images/responsive/ramen-tonkotsu-400.jpg 300w, images/ramen-tonkotsu.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Миска рамена тонкоцу" width="800" height="1066">
+                <p class="product-card__category">Еда</p>
+                <h3 class="product-card__title">Рамен тонкоцу</h3>
+                <p class="product-card__description">Густой свиной бульон и тонкая лапша.</p>
+                <p class="product-card__price">Цена: 500 руб.</p>
+                <div class="product-card__actions">
+                    <button class="button button--primary product-card__button" type="button" data-product="Рамен тонкоцу">
+                        Заказать
+                    </button>
+                    <a class="button button--secondary" href="catalog.html#food">Подробнее</a>
+                </div>
+            </article>
+
+            <article class="product-card product-card--discount">
+                <span class="badge badge--sale product-card__badge">−10%</span>
+                <img class="product-card__image" src="images/porsche-911.jpg" srcset="images/responsive/porsche-911-400.jpg 300w, images/porsche-911.jpg 800w" sizes="(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw" alt="Porsche 911 в ливрее Gulf и Heuer" width="800" height="1066">
+                <p class="product-card__category">Машинки</p>
+                <h3 class="product-card__title">Porsche 911 Gulf</h3>
+                <p class="product-card__description">Классика в гоночной ливрее. Скидка 10%.</p>
+                <p class="product-card__price">Цена: 1080 руб.</p>
+                <div class="product-card__actions">
+                    <button class="button button--primary product-card__button" type="button" data-product="Porsche 911 Gulf">
+                        Заказать
+                    </button>
+                    <a class="button button--secondary" href="catalog.html#cars">Подробнее</a>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <aside class="aside-info">
+        <h2 class="aside-info__title">Как сделать заказ</h2>
+        <p class="aside-info__text">
+            Нажмите «Заказать» в карточке товара и заполните короткую форму
+            или перейдите на страницу <a href="order.html">оформления заявки</a>.
+        </p>
+    </aside>
+</main>
+
+<footer class="site-footer" id="contacts">
+    <p class="site-footer__text">&copy; 2026 Учебный проект. Все права защищены.</p>
+    <p class="site-footer__text">Дисциплина: Фронтенд и бэкенд разработка</p>
+</footer>
+
+<a class="to-top" href="#" aria-label="Вернуться наверх страницы">↑ Наверх</a>
+
+<dialog class="order-dialog" id="order-dialog" aria-labelledby="order-dialog-title">
+    <h2 class="order-dialog__title" id="order-dialog-title">Оформление заявки</h2>
+    <p class="order-dialog__product" id="order-dialog-product"></p>
+
+    <form class="order-form" id="order-form" action="#" method="post" novalidate>
+        <input id="selected-product" name="selected-product" type="hidden">
+
+        <div class="order-form__field">
+            <label class="order-form__label" for="order-name">Имя</label>
+            <input
+                class="order-form__input"
+                id="order-name"
+                name="name"
+                type="text"
+                placeholder="Введите ваше имя"
+                minlength="2"
+                autocomplete="given-name"
+                required
+            >
+        </div>
+
+        <div class="order-form__field">
+            <label class="order-form__label" for="order-email">E-mail</label>
+            <input
+                class="order-form__input"
+                id="order-email"
+                name="email"
+                type="email"
+                placeholder="example@mail.ru"
+                autocomplete="email"
+                required
+            >
+        </div>
+
+        <div class="order-form__field">
+            <label class="order-form__label" for="order-phone">Телефон</label>
+            <input
+                class="order-form__input"
+                id="order-phone"
+                name="phone"
+                type="tel"
+                inputmode="tel"
+                placeholder="+7 (900) 000-00-00"
+                pattern="^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$"
+                aria-describedby="order-phone-hint"
+                required
+            >
+            <small class="order-form__hint" id="order-phone-hint">Формат: +7 (900) 000-00-00</small>
+        </div>
+
+        <div class="order-form__field">
+            <label class="order-form__label" for="order-date">Дата связи</label>
+            <input
+                class="order-form__input"
+                id="order-date"
+                name="date"
+                type="date"
+            >
+        </div>
+
+        <div class="order-form__field">
+            <label class="order-form__label" for="order-topic">Тема заявки</label>
+            <select class="order-form__select" id="order-topic" name="topic" required>
+                <option value="">Выберите тему</option>
+                <option value="product">Заказ товара</option>
+                <option value="consultation">Консультация</option>
+                <option value="delivery">Доставка</option>
+            </select>
+        </div>
+
+        <div class="order-form__field">
+            <label class="order-form__label" for="order-comment">Комментарий</label>
+            <textarea
+                class="order-form__textarea"
+                id="order-comment"
+                name="comment"
+                rows="4"
+                placeholder="Укажите дополнительную информацию"
+            ></textarea>
+        </div>
+
+        <div class="order-form__field order-form__field--checkbox">
+            <label class="order-form__label">
+                <input
+                    class="order-form__checkbox"
+                    id="order-agreement"
+                    name="agreement"
+                    type="checkbox"
+                    required
+                >
+                Я согласен на обработку данных
+            </label>
+        </div>
+
+        <div class="order-form__actions">
+            <button class="button button--secondary" type="button" id="close-order-dialog">Закрыть</button>
+            <button class="button button--primary" type="submit">Отправить заявку</button>
+        </div>
+    </form>
+</dialog>
+
+<p class="success-message" id="success-message" role="status" hidden>
+    Форма успешно отправлена!
+</p>
+</body>
+</html>

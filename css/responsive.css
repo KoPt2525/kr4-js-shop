@@ -1,0 +1,48 @@
+/* Mobile First: базовые правила для небольших экранов. */
+img { max-width: 100%; height: auto; }
+.site-header { position: static; }
+.site-header__inner { flex-direction: column; align-items: stretch; padding: 16px; }
+.site-header__logo { text-align: center; overflow-wrap: anywhere; }
+.site-nav__list { gap: 4px; }
+.site-nav__link { padding: 8px; }
+.site-main { padding: 16px; }
+.hero { padding: 24px 16px; }
+.hero__actions, .order-form__actions { flex-wrap: wrap; }
+.advantages-list, .products-grid, .product { grid-template-columns: minmax(0, 1fr); }
+.catalog-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "filters" "products"; }
+.catalog-filters { position: static; }
+.catalog-products, .product__info { min-width: 0; }
+.order-form--page { padding: 16px; }
+.table-wrapper { max-width: 100%; overflow-x: auto; }
+.product-table { min-width: 480px; background: #fff; }
+.to-top { right: 12px; bottom: 12px; }
+
+/* Доступная клавиатурная навигация и заметный фокус. */
+.skip-link { position: fixed; top: -100px; left: 16px; z-index: 1000; padding: 8px 12px; color: #fff; background: #111; border-radius: 6px; }
+.skip-link:focus { top: 16px; color: #fff; }
+:focus-visible { outline: 3px solid #0057b8; outline-offset: 3px; }
+.product-card--unavailable { opacity: 1; }
+.badge--new { background-color: #146c2e; }
+.product__stock { color: #146c2e; }
+
+@media (min-width: 600px) {
+    .advantages-list, .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .product { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero { padding: 32px 24px; }
+}
+
+@media (min-width: 768px) {
+    .site-header__inner { flex-direction: row; align-items: center; padding: 24px; }
+    .site-main { padding: 24px; }
+    .advantages-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .catalog-layout { grid-template-columns: 220px minmax(0, 1fr); grid-template-areas: "filters products"; }
+}
+
+@media (min-width: 1024px) {
+    .products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .catalog-layout { grid-template-columns: 260px minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+}
