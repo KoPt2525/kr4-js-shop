@@ -1,3 +1,14 @@
+// ============================================================================
+// js/validation.js — Валидация форм заявки, маска телефона и предпросмотр цены
+// ============================================================================
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// ============================================================================
+// 1. Телефон: нормализация 11 цифр, маска +7 (XXX) XXX-XX-XX и позиция курсора
+// ============================================================================
+
+// Оставляет только цифры и приводит ведущую 8 (или номер без кода) к коду 7
 function extractPhoneDigits(rawValue) {
     const digits = String(rawValue ?? '').replace(/\D/g, '');
     if (digits === '') {
@@ -6,168 +17,227 @@ function extractPhoneDigits(rawValue) {
     if (digits.startsWith('8')) {
         return `7${digits.slice(1)}`;
     }
-    if (digits.startsWith('7')) {
-        return digits;
-    }
-    return `7${digits}`;
+    return digits.startsWith('7') ? digits : `7${digits}`;
 }
 
+// Форматирует строку нормализованных цифр в вид "+7 (999) 123-45-67"
 function formatRussianPhoneFromDigits(normalizedDigits) {
     if (!normalizedDigits) {
         return '';
     }
 
-    const capped = normalizedDigits.slice(0, 11);
-    const body = capped.slice(1);
+    const body = normalizedDigits.slice(0, 11).slice(1);
+    let result = '+7';
 
-    let formatted = '+7';
-    if (body.length > 0) {
-        formatted += ` (${body.slice(0, 3)}`;
-    }
-    if (body.length >= 3) {
-        formatted += ')';
-    }
-    if (body.length > 3) {
-        formatted += ` ${body.slice(3, 6)}`;
-    }
-    if (body.length > 6) {
-        formatted += `-${body.slice(6, 8)}`;
-    }
-    if (body.length > 8) {
-        formatted += `-${body.slice(8, 10)}`;
-    }
+    if (body.length > 0) result += ` (${body.slice(0, 3)}`;
+    if (body.length >= 3) result += ')';
+    if (body.length > 3) result += ` ${body.slice(3, 6)}`;
+    if (body.length > 6) result += `-${body.slice(6, 8)}`;
+    if (body.length > 8) result += `-${body.slice(8, 10)}`;
 
-    return formatted;
+    return result;
 }
 
 function formatRussianPhone(rawValue) {
     return formatRussianPhoneFromDigits(extractPhoneDigits(rawValue));
 }
 
-function countNormalizedDigitsBeforeCursor(rawValue, cursorIndex) {
-    const fullDigits = extractPhoneDigits(rawValue);
-    if (!fullDigits) {
+// Считает, сколько цифр находилось слева от курсора до форматирования
+function countDigitsBeforeCursor(rawValue, cursorIndex) {
+    if (!extractPhoneDigits(rawValue)) {
         return 0;
     }
 
-    const rawBefore = rawValue.slice(0, cursorIndex);
-    const rawDigitsBefore = rawBefore.replace(/\D/g, '');
-    if (rawDigitsBefore === '') {
+    const digitsBefore = rawValue.slice(0, cursorIndex).replace(/\D/g, '');
+    if (digitsBefore === '') {
         return 0;
     }
 
-    const rawAllDigits = rawValue.replace(/\D/g, '');
-    const hadImplicitPrefix = !rawAllDigits.startsWith('7') && !rawAllDigits.startsWith('8');
-    const count = rawDigitsBefore.length + (hadImplicitPrefix ? 1 : 0);
-    return Math.min(11, count);
+    const allRawDigits = rawValue.replace(/\D/g, '');
+    const addedImplicitSeven = !allRawDigits.startsWith('7') && !allRawDigits.startsWith('8');
+    return Math.min(11, digitsBefore.length + (addedImplicitSeven ? 1 : 0));
 }
 
-function findCursorPositionAfterDigitCount(formattedPhone, targetDigitCount) {
-    if (!formattedPhone || targetDigitCount <= 0) {
+// Находит позицию курсора сразу после N-й цифры в отформатированном номере
+function findCursorAfterNthDigit(formattedPhone, targetCount) {
+    if (!formattedPhone || targetCount <= 0) {
         return 0;
     }
 
-    let seenDigits = 0;
+    let seen = 0;
     for (let i = 0; i < formattedPhone.length; i += 1) {
         if (/\d/.test(formattedPhone[i])) {
-            seenDigits += 1;
-            if (seenDigits === targetDigitCount) {
+            seen += 1;
+            if (seen === targetCount) {
                 return i + 1;
             }
         }
     }
-
     return formattedPhone.length;
 }
 
-function getTodayIsoLocal() {
-    const now = new Date();
-    const year = String(now.getFullYear());
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-}
-
-function showFieldError(input, errorElement, message) {
-    if (!input) {
+// Подключает удобную маску ввода телефона без залипания Backspace на скобках/дефисах
+function attachPhoneMask(phoneInput, onValidateIfTouched) {
+    if (!phoneInput) {
         return;
     }
-    if (errorElement) {
-        errorElement.textContent = message;
-        if (errorElement.id) {
-            input.setAttribute('aria-describedby', errorElement.id);
+
+    phoneInput.addEventListener('keydown', (event) => {
+        const pos = phoneInput.selectionStart;
+        const hasNoSelection = pos !== null && pos === phoneInput.selectionEnd && pos > 0;
+
+        // Если нажали Backspace сразу после символа маски — удаляем предыдущую цифру
+        if (event.key !== 'Backspace' || !hasNoSelection) {
+            return;
+        }
+        if (!/\D/.test(phoneInput.value[pos - 1])) {
+            return;
+        }
+
+        event.preventDefault();
+        const allDigits = extractPhoneDigits(phoneInput.value).slice(0, 11);
+        const digitsLeft = countDigitsBeforeCursor(phoneInput.value, pos);
+
+        if (digitsLeft <= 1 || allDigits.length <= 1) {
+            phoneInput.value = '';
+        } else {
+            const nextDigits = allDigits.slice(0, digitsLeft - 1) + allDigits.slice(digitsLeft);
+            if (nextDigits.length <= 1) {
+                phoneInput.value = '';
+            } else {
+                const formatted = formatRussianPhoneFromDigits(nextDigits);
+                const nextPos = findCursorAfterNthDigit(formatted, digitsLeft - 1);
+                phoneInput.value = formatted;
+                phoneInput.setSelectionRange(nextPos, nextPos);
+            }
+        }
+
+        onValidateIfTouched();
+    });
+
+    phoneInput.addEventListener('input', (event) => {
+        const rawVal = phoneInput.value;
+        const cursor = phoneInput.selectionStart ?? rawVal.length;
+        const normalized = extractPhoneDigits(rawVal).slice(0, 11);
+        const isDeleteAction = Boolean(event.inputType && event.inputType.startsWith('delete'));
+
+        if (isDeleteAction && normalized.length <= 1) {
+            phoneInput.value = '';
+        } else {
+            const digitsLeft = countDigitsBeforeCursor(rawVal, cursor);
+            const formatted = formatRussianPhoneFromDigits(normalized);
+            const nextPos = findCursorAfterNthDigit(formatted, digitsLeft);
+            phoneInput.value = formatted;
+            phoneInput.setSelectionRange(nextPos, nextPos);
+        }
+
+        onValidateIfTouched();
+    });
+}
+
+// ============================================================================
+// 2. Вспомогательные функции вывода ошибок и даты
+// ============================================================================
+
+function getTodayIsoDate() {
+    const now = new Date();
+    const yyyy = String(now.getFullYear());
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+function showFieldError(input, errorEl, message) {
+    if (!input) {
+        return false;
+    }
+    if (errorEl) {
+        errorEl.textContent = message;
+        if (errorEl.id) {
+            input.setAttribute('aria-describedby', errorEl.id);
         }
     }
     input.setAttribute('aria-invalid', 'true');
+    return false;
 }
 
-function clearFieldError(input, errorElement) {
+function clearFieldError(input, errorEl) {
     if (!input) {
-        return;
+        return true;
     }
-    if (errorElement) {
-        errorElement.textContent = '';
+    if (errorEl) {
+        errorEl.textContent = '';
     }
     input.removeAttribute('aria-invalid');
+    return true;
 }
+
+function hideGlobalSuccessBanner() {
+    const banner = document.querySelector('#success-message');
+    if (banner) {
+        banner.hidden = true;
+        banner.textContent = '';
+    }
+}
+
+// ============================================================================
+// 3. Настройка и валидация формы заявки (order.html и модальное окно)
+// ============================================================================
 
 function setupOrderForm(formElement) {
     if (!formElement) {
         return;
     }
 
-    const nameInput = formElement.querySelector('[name="name"]');
-    const emailInput = formElement.querySelector('[name="email"]');
-    const phoneInput = formElement.querySelector('[name="phone"]');
-    const productSelect = formElement.querySelector('[name="product"]');
-    const topicSelect = formElement.querySelector('[name="topic"]');
-    const quantityInput = formElement.querySelector('[name="quantity"]');
-    const dateInput = formElement.querySelector('[name="date"]');
-    const agreementInput = formElement.querySelector('[name="agreement"]');
+    const fields = {
+        name: formElement.querySelector('[name="name"]'),
+        email: formElement.querySelector('[name="email"]'),
+        phone: formElement.querySelector('[name="phone"]'),
+        product: formElement.querySelector('[name="product"]'),
+        topic: formElement.querySelector('[name="topic"]'),
+        quantity: formElement.querySelector('[name="quantity"]'),
+        date: formElement.querySelector('[name="date"]'),
+        agreement: formElement.querySelector('[name="agreement"]')
+    };
 
-    const nameError = formElement.querySelector('[data-error-for="name"]');
-    const emailError = formElement.querySelector('[data-error-for="email"]');
-    const phoneError = formElement.querySelector('[data-error-for="phone"]');
-    const productError = formElement.querySelector('[data-error-for="product"]');
-    const topicError = formElement.querySelector('[data-error-for="topic"]');
-    const quantityError = formElement.querySelector('[data-error-for="quantity"]');
-    const dateError = formElement.querySelector('[data-error-for="date"]');
-    const agreementError = formElement.querySelector('[data-error-for="agreement"]');
+    const errors = {
+        name: formElement.querySelector('[data-error-for="name"]'),
+        email: formElement.querySelector('[data-error-for="email"]'),
+        phone: formElement.querySelector('[data-error-for="phone"]'),
+        product: formElement.querySelector('[data-error-for="product"]'),
+        topic: formElement.querySelector('[data-error-for="topic"]'),
+        quantity: formElement.querySelector('[data-error-for="quantity"]'),
+        date: formElement.querySelector('[data-error-for="date"]'),
+        agreement: formElement.querySelector('[data-error-for="agreement"]')
+    };
 
     const formMessage = formElement.querySelector('.form-message');
     const orderPreview = formElement.querySelector('[data-order-preview]');
 
-    if (dateInput) {
-        dateInput.min = getTodayIsoLocal();
+    if (fields.date) {
+        fields.date.min = getTodayIsoDate();
     }
 
-    function hideGlobalSuccessBanner() {
-        const pageSuccessBanner = document.querySelector('#success-message');
-        if (pageSuccessBanner) {
-            pageSuccessBanner.hidden = true;
-            pageSuccessBanner.textContent = '';
-        }
-    }
-
+    // Заполняет select доступными товарами и опцией «Вся корзина»
     function populateProductOptions() {
-        if (!productSelect || typeof products === 'undefined') {
+        if (!fields.product || typeof products === 'undefined') {
             return;
         }
 
-        productSelect.replaceChildren();
+        fields.product.replaceChildren();
 
-        const placeholderOption = document.createElement('option');
-        placeholderOption.value = '';
-        placeholderOption.textContent = 'Выберите фото или корзину';
-        productSelect.append(placeholderOption);
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Выберите фото или корзину';
+        fields.product.append(placeholder);
 
         if (typeof calculateCartTotals === 'function') {
             const totals = calculateCartTotals();
             if (totals.totalCount > 0) {
-                const cartOption = document.createElement('option');
-                cartOption.value = 'cart';
-                cartOption.textContent = `Вся корзина (${totals.totalCount} шт. — ${formatPrice(totals.finalTotal)})`;
-                productSelect.append(cartOption);
+                const cartOpt = document.createElement('option');
+                cartOpt.value = 'cart';
+                cartOpt.textContent = `Вся корзина (${totals.totalCount} шт. — ${formatPrice(totals.finalTotal)})`;
+                fields.product.append(cartOpt);
             }
         }
 
@@ -175,49 +245,45 @@ function setupOrderForm(formElement) {
             if (!item.isAvailable) {
                 return;
             }
-            const option = document.createElement('option');
-            option.value = item.slug;
-            option.textContent = `${item.title} — ${formatPrice(getEffectivePrice(item))}`;
-            productSelect.append(option);
+            const opt = document.createElement('option');
+            opt.value = item.slug;
+            opt.textContent = `${item.title} — ${formatPrice(getEffectivePrice(item))}`;
+            fields.product.append(opt);
         });
 
         const params = new URLSearchParams(window.location.search);
         const requestedProduct = params.get('product');
-        const requestedSource = params.get('source');
+        const hasCartOption = Boolean(fields.product.querySelector('option[value="cart"]'));
 
-        let initialValue = '';
-        if (requestedSource === 'cart' && productSelect.querySelector('option[value="cart"]')) {
-            initialValue = 'cart';
+        if (params.get('source') === 'cart' && hasCartOption) {
+            fields.product.value = 'cart';
         } else if (
             requestedProduct &&
-            productSelect.querySelector(`option[value="${CSS.escape(requestedProduct)}"]`)
+            fields.product.querySelector(`option[value="${CSS.escape(requestedProduct)}"]`)
         ) {
-            initialValue = requestedProduct;
-        } else if (productSelect.querySelector('option[value="cart"]')) {
-            initialValue = 'cart';
+            fields.product.value = requestedProduct;
+        } else if (hasCartOption) {
+            fields.product.value = 'cart';
         }
-
-        productSelect.value = initialValue;
     }
 
+    // Обновляет блок живого расчёта стоимости выбранного товара/корзины
     function updateOrderPreview() {
-        const selectedValue = productSelect ? productSelect.value : '';
+        const selectedVal = fields.product ? fields.product.value : '';
 
-        if (quantityInput) {
-            quantityInput.disabled = selectedValue === 'cart';
+        if (fields.quantity) {
+            fields.quantity.disabled = selectedVal === 'cart';
         }
-
-        if (!orderPreview || !productSelect) {
+        if (!orderPreview || !fields.product) {
             return;
         }
-
-        if (!selectedValue) {
+        if (!selectedVal) {
             orderPreview.hidden = true;
             orderPreview.textContent = '';
             return;
         }
 
-        if (selectedValue === 'cart' && typeof calculateCartTotals === 'function') {
+        if (selectedVal === 'cart' && typeof calculateCartTotals === 'function') {
             const totals = calculateCartTotals();
             if (totals.totalCount > 0) {
                 orderPreview.hidden = false;
@@ -226,297 +292,159 @@ function setupOrderForm(formElement) {
             }
         }
 
-        const selectedProduct = findProductBySlug(products, selectedValue);
-        if (!selectedProduct) {
+        const item = findProductBySlug(products, selectedVal);
+        if (!item) {
             orderPreview.hidden = true;
             orderPreview.textContent = '';
             return;
         }
 
-        const rawQty = quantityInput ? quantityInput.value.trim() : '1';
-        const parsedQty = Number(rawQty);
-        if (rawQty === '' || !Number.isInteger(parsedQty) || parsedQty < 1 || parsedQty > 10) {
+        const rawQty = fields.quantity ? fields.quantity.value.trim() : '1';
+        const qty = Number(rawQty);
+
+        if (rawQty === '' || !Number.isInteger(qty) || qty < 1 || qty > 10) {
             orderPreview.hidden = false;
             orderPreview.textContent = 'Укажите целое количество от 1 до 10 шт. для расчёта суммы.';
             return;
         }
 
-        const sum = getEffectivePrice(selectedProduct) * parsedQty;
         orderPreview.hidden = false;
-        orderPreview.textContent = `К оплате за «${selectedProduct.title}» (${parsedQty} шт.): ${formatPrice(sum)}`;
+        orderPreview.textContent = `К оплате за «${item.title}» (${qty} шт.): ${formatPrice(getEffectivePrice(item) * qty)}`;
     }
 
+    // Функции проверки каждого поля
     function validateName() {
-        if (!nameInput) {
-            return true;
-        }
-        const value = nameInput.value.trim();
-        if (value.length < 2) {
-            showFieldError(nameInput, nameError, 'Введите имя не короче 2 символов.');
-            return false;
-        }
-        clearFieldError(nameInput, nameError);
-        return true;
+        if (!fields.name) return true;
+        return fields.name.value.trim().length < 2
+            ? showFieldError(fields.name, errors.name, 'Введите имя не короче 2 символов.')
+            : clearFieldError(fields.name, errors.name);
     }
 
     function validateEmail() {
-        if (!emailInput) {
-            return true;
-        }
-        const value = emailInput.value.trim();
-        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailPattern.test(value)) {
-            showFieldError(emailInput, emailError, 'Введите корректный e-mail (например, ivan@mail.ru).');
-            return false;
-        }
-        clearFieldError(emailInput, emailError);
-        return true;
+        if (!fields.email) return true;
+        return !EMAIL_PATTERN.test(fields.email.value.trim())
+            ? showFieldError(fields.email, errors.email, 'Введите корректный e-mail (например, ivan@mail.ru).')
+            : clearFieldError(fields.email, errors.email);
     }
 
     function validatePhone() {
-        if (!phoneInput) {
-            return true;
-        }
-        const normalized = extractPhoneDigits(phoneInput.value);
-        if (normalized.length !== 11 || !normalized.startsWith('7')) {
-            showFieldError(phoneInput, phoneError, 'Введите корректный номер телефона из 11 цифр.');
-            return false;
-        }
-        clearFieldError(phoneInput, phoneError);
-        return true;
+        if (!fields.phone) return true;
+        const digits = extractPhoneDigits(fields.phone.value);
+        return digits.length !== 11 || !digits.startsWith('7')
+            ? showFieldError(fields.phone, errors.phone, 'Введите корректный номер телефона из 11 цифр.')
+            : clearFieldError(fields.phone, errors.phone);
     }
 
     function validateProduct() {
-        if (!productSelect) {
-            return true;
-        }
-        if (productSelect.value.trim() === '') {
-            showFieldError(productSelect, productError, 'Выберите фотографию или корзину для заказа.');
-            return false;
-        }
-        clearFieldError(productSelect, productError);
-        return true;
+        if (!fields.product) return true;
+        return fields.product.value.trim() === ''
+            ? showFieldError(fields.product, errors.product, 'Выберите фотографию или корзину для заказа.')
+            : clearFieldError(fields.product, errors.product);
     }
 
     function validateTopic() {
-        if (!topicSelect) {
-            return true;
-        }
-        if (topicSelect.value.trim() === '') {
-            showFieldError(topicSelect, topicError, 'Выберите тему заявки.');
-            return false;
-        }
-        clearFieldError(topicSelect, topicError);
-        return true;
+        if (!fields.topic) return true;
+        return fields.topic.value.trim() === ''
+            ? showFieldError(fields.topic, errors.topic, 'Выберите тему заявки.')
+            : clearFieldError(fields.topic, errors.topic);
     }
 
     function validateQuantity() {
-        if (!quantityInput || quantityInput.disabled) {
-            clearFieldError(quantityInput, quantityError);
-            return true;
+        if (!fields.quantity || fields.quantity.disabled) {
+            return clearFieldError(fields.quantity, errors.quantity);
         }
-        const raw = quantityInput.value.trim();
+        const raw = fields.quantity.value.trim();
         const num = Number(raw);
-        if (raw === '' || !Number.isInteger(num) || num < 1 || num > 10) {
-            showFieldError(quantityInput, quantityError, 'Укажите целое количество от 1 до 10.');
-            return false;
-        }
-        clearFieldError(quantityInput, quantityError);
-        return true;
+        return raw === '' || !Number.isInteger(num) || num < 1 || num > 10
+            ? showFieldError(fields.quantity, errors.quantity, 'Укажите целое количество от 1 до 10.')
+            : clearFieldError(fields.quantity, errors.quantity);
     }
 
     function validateDate() {
-        if (!dateInput) {
-            return true;
+        if (!fields.date || fields.date.value.trim() === '') {
+            return clearFieldError(fields.date, errors.date);
         }
-        const raw = dateInput.value.trim();
-        if (raw === '') {
-            clearFieldError(dateInput, dateError);
-            return true;
-        }
-        const today = getTodayIsoLocal();
-        if (raw < today) {
-            showFieldError(dateInput, dateError, 'Дата связи не может быть в прошлом.');
-            return false;
-        }
-        clearFieldError(dateInput, dateError);
-        return true;
+        return fields.date.value.trim() < getTodayIsoDate()
+            ? showFieldError(fields.date, errors.date, 'Дата связи не может быть в прошлом.')
+            : clearFieldError(fields.date, errors.date);
     }
 
     function validateAgreement() {
-        if (!agreementInput) {
-            return true;
-        }
-        if (!agreementInput.checked) {
-            showFieldError(agreementInput, agreementError, 'Подтвердите согласие на обработку данных.');
-            return false;
-        }
-        clearFieldError(agreementInput, agreementError);
-        return true;
+        if (!fields.agreement) return true;
+        return !fields.agreement.checked
+            ? showFieldError(fields.agreement, errors.agreement, 'Подтвердите согласие на обработку данных.')
+            : clearFieldError(fields.agreement, errors.agreement);
     }
 
-    function setFormStatus(message, type) {
+    function setFormStatus(message, statusType = '') {
         if (!formMessage) {
             return;
         }
         formMessage.textContent = message;
-        formMessage.classList.remove('form-message--error', 'form-message--success');
-        if (type === 'error') {
-            formMessage.classList.add('form-message--error');
-        } else if (type === 'success') {
-            formMessage.classList.add('form-message--success');
-        }
+        formMessage.classList.toggle('form-message--error', statusType === 'error');
+        formMessage.classList.toggle('form-message--success', statusType === 'success');
     }
 
     function clearAllErrorsAndMessages() {
-        clearFieldError(nameInput, nameError);
-        clearFieldError(emailInput, emailError);
-        clearFieldError(phoneInput, phoneError);
-        clearFieldError(productSelect, productError);
-        clearFieldError(topicSelect, topicError);
-        clearFieldError(quantityInput, quantityError);
-        clearFieldError(dateInput, dateError);
-        clearFieldError(agreementInput, agreementError);
-        setFormStatus('', '');
+        Object.keys(fields).forEach((key) => {
+            clearFieldError(fields[key], errors[key]);
+        });
+        setFormStatus('');
     }
 
+    // Используется из modal.js при повторном открытии модального окна
     formElement._clearValidationUI = clearAllErrorsAndMessages;
 
     populateProductOptions();
     updateOrderPreview();
 
-    if (nameInput) {
-        nameInput.addEventListener('input', () => {
-            if (nameInput.hasAttribute('aria-invalid') || nameInput.value.trim().length >= 2) {
-                validateName();
-            }
-        });
-        nameInput.addEventListener('blur', () => {
-            if (nameInput.value.trim() !== '') {
-                validateName();
-            }
-        });
-    }
+    // Подписка на ввод и потерю фокуса
+    fields.name?.addEventListener('input', () => {
+        if (fields.name.hasAttribute('aria-invalid') || fields.name.value.trim().length >= 2) {
+            validateName();
+        }
+    });
+    fields.name?.addEventListener('blur', () => {
+        if (fields.name.value.trim() !== '') validateName();
+    });
 
-    if (emailInput) {
-        emailInput.addEventListener('input', () => {
-            if (emailInput.hasAttribute('aria-invalid')) {
-                validateEmail();
-            }
-        });
-        emailInput.addEventListener('blur', () => {
-            if (emailInput.value.trim() !== '') {
-                validateEmail();
-            }
-        });
-    }
+    fields.email?.addEventListener('input', () => {
+        if (fields.email.hasAttribute('aria-invalid')) validateEmail();
+    });
+    fields.email?.addEventListener('blur', () => {
+        if (fields.email.value.trim() !== '') validateEmail();
+    });
 
-    if (phoneInput) {
-        phoneInput.addEventListener('keydown', (event) => {
-            if (event.key !== 'Backspace') {
-                return;
-            }
-            const start = phoneInput.selectionStart;
-            const end = phoneInput.selectionEnd;
-            if (start === null || start !== end || start === 0) {
-                return;
-            }
+    attachPhoneMask(fields.phone, () => {
+        if (fields.phone.hasAttribute('aria-invalid')) validatePhone();
+    });
+    fields.phone?.addEventListener('blur', () => {
+        if (fields.phone.value.trim() !== '') validatePhone();
+    });
 
-            const currentVal = phoneInput.value;
-            const prevChar = currentVal[start - 1];
-            if (!/\D/.test(prevChar)) {
-                return;
-            }
+    fields.product?.addEventListener('change', () => {
+        validateProduct();
+        updateOrderPreview();
+        if (fields.quantity?.disabled) {
+            clearFieldError(fields.quantity, errors.quantity);
+        }
+    });
 
-            event.preventDefault();
-            const allDigits = extractPhoneDigits(currentVal).slice(0, 11);
-            const digitsLeft = countNormalizedDigitsBeforeCursor(currentVal, start);
+    fields.topic?.addEventListener('change', validateTopic);
 
-            if (digitsLeft <= 1 || allDigits.length <= 1) {
-                phoneInput.value = '';
-            } else {
-                const nextDigits =
-                    allDigits.slice(0, digitsLeft - 1) + allDigits.slice(digitsLeft);
-                if (nextDigits.length <= 1) {
-                    phoneInput.value = '';
-                } else {
-                    const formatted = formatRussianPhoneFromDigits(nextDigits);
-                    const nextPos = findCursorPositionAfterDigitCount(formatted, digitsLeft - 1);
-                    phoneInput.value = formatted;
-                    phoneInput.setSelectionRange(nextPos, nextPos);
-                }
-            }
+    fields.quantity?.addEventListener('input', () => {
+        validateQuantity();
+        updateOrderPreview();
+    });
 
-            if (phoneInput.hasAttribute('aria-invalid')) {
-                validatePhone();
-            }
-        });
+    fields.date?.addEventListener('change', validateDate);
+    fields.date?.addEventListener('input', () => {
+        if (fields.date.hasAttribute('aria-invalid')) validateDate();
+    });
 
-        phoneInput.addEventListener('input', (event) => {
-            const rawVal = phoneInput.value;
-            const cursor = phoneInput.selectionStart ?? rawVal.length;
-            const normalizedDigits = extractPhoneDigits(rawVal).slice(0, 11);
+    fields.agreement?.addEventListener('change', validateAgreement);
 
-            if (
-                event.inputType &&
-                event.inputType.startsWith('delete') &&
-                normalizedDigits.length <= 1
-            ) {
-                phoneInput.value = '';
-            } else {
-                const targetDigitsLeft = countNormalizedDigitsBeforeCursor(rawVal, cursor);
-                const formatted = formatRussianPhoneFromDigits(normalizedDigits);
-                const nextPos = findCursorPositionAfterDigitCount(formatted, targetDigitsLeft);
-                phoneInput.value = formatted;
-                phoneInput.setSelectionRange(nextPos, nextPos);
-            }
-
-            if (phoneInput.hasAttribute('aria-invalid')) {
-                validatePhone();
-            }
-        });
-
-        phoneInput.addEventListener('blur', () => {
-            if (phoneInput.value.trim() !== '') {
-                validatePhone();
-            }
-        });
-    }
-
-    if (productSelect) {
-        productSelect.addEventListener('change', () => {
-            validateProduct();
-            updateOrderPreview();
-            if (quantityInput && quantityInput.disabled) {
-                clearFieldError(quantityInput, quantityError);
-            }
-        });
-    }
-
-    if (topicSelect) {
-        topicSelect.addEventListener('change', validateTopic);
-    }
-
-    if (quantityInput) {
-        quantityInput.addEventListener('input', () => {
-            validateQuantity();
-            updateOrderPreview();
-        });
-    }
-
-    if (dateInput) {
-        dateInput.addEventListener('change', validateDate);
-        dateInput.addEventListener('input', () => {
-            if (dateInput.hasAttribute('aria-invalid')) {
-                validateDate();
-            }
-        });
-    }
-
-    if (agreementInput) {
-        agreementInput.addEventListener('change', validateAgreement);
-    }
-
+    // Сброс формы кнопкой «Очистить»
     formElement.addEventListener('reset', () => {
         clearAllErrorsAndMessages();
         hideGlobalSuccessBanner();
@@ -526,102 +454,87 @@ function setupOrderForm(formElement) {
         }, 0);
     });
 
+    // Отправка формы
     formElement.addEventListener('submit', (event) => {
         event.preventDefault();
         hideGlobalSuccessBanner();
 
-        const isNameValid = validateName();
-        const isEmailValid = validateEmail();
-        const isPhoneValid = validatePhone();
-        const isProductValid = validateProduct();
-        const isTopicValid = validateTopic();
-        const isQuantityValid = validateQuantity();
-        const isDateValid = validateDate();
-        const isAgreementValid = validateAgreement();
+        // Выполняем все проверки, чтобы подсветить сразу все ошибочные поля
+        const results = [
+            validateName(),
+            validateEmail(),
+            validatePhone(),
+            validateProduct(),
+            validateTopic(),
+            validateQuantity(),
+            validateDate(),
+            validateAgreement()
+        ];
 
-        const isFormValid =
-            isNameValid &&
-            isEmailValid &&
-            isPhoneValid &&
-            isProductValid &&
-            isTopicValid &&
-            isQuantityValid &&
-            isDateValid &&
-            isAgreementValid;
-
-        if (!isFormValid) {
+        if (results.includes(false)) {
             setFormStatus('Проверьте выделенные поля формы.', 'error');
-            const firstInvalid = formElement.querySelector('[aria-invalid="true"]');
-            if (firstInvalid) {
-                firstInvalid.focus();
-            }
+            formElement.querySelector('[aria-invalid="true"]')?.focus();
             return;
         }
 
-        const selectedProductField = formElement.querySelector('[name="selected-product"]');
-        const orderedCart = productSelect && productSelect.value === 'cart';
-
+        // Формирование данных учебной заявки
+        const selectedHidden = formElement.querySelector('[name="selected-product"]');
+        const orderedCart = fields.product && fields.product.value === 'cart';
         let orderTitle = 'Индивидуальная заявка';
-        let orderAmountText = '';
+        let amountInfo = '';
 
         if (orderedCart && typeof calculateCartTotals === 'function') {
             const totals = calculateCartTotals();
             orderTitle = `Корзина (${totals.totalCount} шт.)`;
-            orderAmountText = ` на сумму ${formatPrice(totals.finalTotal)}`;
-        } else if (productSelect && productSelect.value) {
-            const item = findProductBySlug(products, productSelect.value);
-            const qty = quantityInput ? Number(quantityInput.value) || 1 : 1;
+            amountInfo = ` на сумму ${formatPrice(totals.finalTotal)}`;
+        } else if (fields.product?.value) {
+            const item = findProductBySlug(products, fields.product.value);
+            const qty = fields.quantity ? Number(fields.quantity.value) || 1 : 1;
             if (item) {
                 orderTitle = `${item.title} (${qty} шт.)`;
-                orderAmountText = ` на сумму ${formatPrice(getEffectivePrice(item) * qty)}`;
+                amountInfo = ` на сумму ${formatPrice(getEffectivePrice(item) * qty)}`;
             }
-        } else if (selectedProductField && selectedProductField.value) {
-            orderTitle = selectedProductField.value;
+        } else if (selectedHidden?.value) {
+            orderTitle = selectedHidden.value;
         }
 
         const orderNumber = Math.floor(100000 + Math.random() * 900000);
-        const requestData = {
-            orderNumber,
-            name: nameInput ? nameInput.value.trim() : '',
-            email: emailInput ? emailInput.value.trim() : '',
-            phone: phoneInput ? phoneInput.value.trim() : '',
-            item: orderTitle
-        };
-
         console.log('Форма прошла учебную проверку; данные не отправлены.');
-        console.table(requestData);
+        console.table({
+            orderNumber,
+            name: fields.name?.value.trim() ?? '',
+            email: fields.email?.value.trim() ?? '',
+            phone: fields.phone?.value.trim() ?? '',
+            item: orderTitle
+        });
 
         if (orderedCart && typeof clearCart === 'function') {
             clearCart();
             populateProductOptions();
         }
 
-        const confirmationText = `Заявка №${orderNumber} (${orderTitle}${orderAmountText}) принята! Это учебная демонстрация — данные на сервер не отправляются.`;
-
+        const successText = `Заявка №${orderNumber} (${orderTitle}${amountInfo}) принята! Это учебная демонстрация — данные на сервер не отправляются.`;
         const parentDialog = formElement.closest('dialog');
+
         formElement.reset();
 
-        if (parentDialog && parentDialog.open) {
+        if (parentDialog?.open) {
             parentDialog.close();
-            const pageSuccessBanner = document.querySelector('#success-message');
-            if (pageSuccessBanner) {
-                pageSuccessBanner.textContent = confirmationText;
-                pageSuccessBanner.hidden = false;
+            const pageBanner = document.querySelector('#success-message');
+            if (pageBanner) {
+                pageBanner.textContent = successText;
+                pageBanner.hidden = false;
             }
             if (typeof showToast === 'function') {
                 showToast(`Заявка №${orderNumber} оформлена!`);
             }
         } else {
             window.setTimeout(() => {
-                setFormStatus(confirmationText, 'success');
-                if (formMessage) {
-                    formMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
+                setFormStatus(successText, 'success');
+                formMessage?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }, 0);
         }
     });
 }
 
-document.querySelectorAll('.order-form').forEach((formElement) => {
-    setupOrderForm(formElement);
-});
+document.querySelectorAll('.order-form').forEach(setupOrderForm);

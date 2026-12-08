@@ -1,3 +1,11 @@
+// ============================================================================
+// js/main.js — Тёмная тема, сводка на главной и динамическая страница товара
+// ============================================================================
+
+// ============================================================================
+// 1. Переключатель светлой / тёмной темы с сохранением в localStorage
+// ============================================================================
+
 function applyTheme(theme) {
     const isDark = theme === 'dark';
     document.documentElement.classList.toggle('theme-dark', isDark);
@@ -11,48 +19,60 @@ function applyTheme(theme) {
 }
 
 function initThemeSwitcher() {
-    const initialTheme =
-        typeof loadThemeFromStorage === 'function' ? loadThemeFromStorage() : 'light';
-    applyTheme(initialTheme);
+    const savedTheme = typeof loadThemeFromStorage === 'function' ? loadThemeFromStorage() : 'light';
+    applyTheme(savedTheme);
 
     const themeButton = document.querySelector('#theme-toggle');
-    if (themeButton) {
-        themeButton.addEventListener('click', () => {
-            const nextTheme = document.body.classList.contains('theme-dark') ? 'light' : 'dark';
-            applyTheme(nextTheme);
-            if (typeof saveThemeToStorage === 'function') {
-                saveThemeToStorage(nextTheme);
-            }
-        });
-    }
+    themeButton?.addEventListener('click', () => {
+        const nextTheme = document.body.classList.contains('theme-dark') ? 'light' : 'dark';
+        applyTheme(nextTheme);
+        if (typeof saveThemeToStorage === 'function') {
+            saveThemeToStorage(nextTheme);
+        }
+    });
 }
+
+// ============================================================================
+// 2. Диагностический блок сводки на главной странице (index.html)
+// ============================================================================
 
 function updateDiagnosticBlock() {
     if (typeof products === 'undefined' || !Array.isArray(products)) {
         return;
     }
 
-    const messageElement = document.querySelector('.js-message');
-    const productOutputElement = document.querySelector('.product-output');
+    const messageEl = document.querySelector('.js-message');
+    const outputEl = document.querySelector('.product-output');
 
-    if (messageElement) {
-        messageElement.textContent =
+    if (messageEl) {
+        messageEl.textContent =
             'Интерактивный каталог, корзина с расчётом через reduce и localStorage активны.';
     }
 
-    if (productOutputElement) {
+    if (outputEl) {
         const cartInfo =
             typeof calculateCartTotals === 'function'
                 ? calculateCartTotals()
                 : { totalCount: 0, finalTotal: 0 };
         const favCount = typeof getFavoriteIds === 'function' ? getFavoriteIds().length : 0;
 
-        productOutputElement.textContent = [
+        outputEl.textContent = [
             `Всего товаров в каталоге: ${products.length}`,
             `Товаров в наличии: ${countAvailableProducts(products)}`,
             `Средняя цена (с учётом скидок): ${formatPrice(calculateAveragePrice(products))}`,
             `В избранном: ${favCount} | В корзине: ${cartInfo.totalCount} шт. (${formatPrice(cartInfo.finalTotal)})`
         ].join('\n');
+    }
+}
+
+// ============================================================================
+// 3. Динамическое заполнение страницы товара (product.html?id=...)
+// ============================================================================
+
+function setText(selector, text, root = document) {
+    const el = root.querySelector(selector);
+    if (el) {
+        el.textContent = text;
     }
 }
 
@@ -62,185 +82,133 @@ function initProductDetailPage() {
         return;
     }
 
-    const params = new URLSearchParams(window.location.search);
-    const rawId = params.get('id');
+    const rawId = new URLSearchParams(window.location.search).get('id');
     const notFoundBlock = document.querySelector('[data-product-not-found]');
     const specsSection = document.querySelector('[data-product-specs-section]');
     const asideInfo = document.querySelector('[data-product-aside]');
-    const breadcrumbCurrent = document.querySelector('[data-product-breadcrumb]');
 
-    let selectedProduct = null;
+    // Если параметр ?id не передан — открываем первый товар; если передан неверный — 404-блок
+    let item = null;
     if (rawId === null || rawId.trim() === '') {
-        selectedProduct = products[0];
+        item = products[0];
     } else {
         const parsedId = Number(rawId);
         if (Number.isInteger(parsedId) && parsedId > 0) {
-            selectedProduct = findProductById(products, parsedId) || null;
+            item = findProductById(products, parsedId) || null;
         }
     }
 
-    if (!selectedProduct) {
+    if (!item) {
         document.title = 'Товар не найден — OnlyFollowers';
-        if (breadcrumbCurrent) {
-            breadcrumbCurrent.textContent = 'Товар не найден';
-        }
+        setText('[data-product-breadcrumb]', 'Товар не найден');
         detailRoot.hidden = true;
-        if (specsSection) {
-            specsSection.hidden = true;
-        }
-        if (asideInfo) {
-            asideInfo.hidden = true;
-        }
-        if (notFoundBlock) {
-            notFoundBlock.hidden = false;
-        }
+        if (specsSection) specsSection.hidden = true;
+        if (asideInfo) asideInfo.hidden = true;
+        if (notFoundBlock) notFoundBlock.hidden = false;
         return;
     }
 
     detailRoot.hidden = false;
-    if (notFoundBlock) {
-        notFoundBlock.hidden = true;
-    }
+    if (notFoundBlock) notFoundBlock.hidden = true;
 
-    document.title = `${selectedProduct.title} — OnlyFollowers`;
+    // Заголовок вкладки, хлебные крошки и бейдж
+    document.title = `${item.title} — OnlyFollowers`;
+    setText('[data-product-breadcrumb]', item.title);
 
-    if (breadcrumbCurrent) {
-        breadcrumbCurrent.textContent = selectedProduct.title;
-    }
-
-    const badgeElement = detailRoot.querySelector('[data-product-badge]');
-    if (badgeElement) {
-        badgeElement.className = 'badge product__badge';
-        if (selectedProduct.badgeType && selectedProduct.badgeText) {
-            badgeElement.classList.add(`badge--${selectedProduct.badgeType}`);
-            badgeElement.textContent = selectedProduct.badgeText;
-            badgeElement.hidden = false;
+    const badgeEl = detailRoot.querySelector('[data-product-badge]');
+    if (badgeEl) {
+        badgeEl.className = 'badge product__badge';
+        if (item.badgeType && item.badgeText) {
+            badgeEl.classList.add(`badge--${item.badgeType}`);
+            badgeEl.textContent = item.badgeText;
+            badgeEl.hidden = false;
         } else {
-            badgeElement.hidden = true;
-            badgeElement.textContent = '';
+            badgeEl.hidden = true;
+            badgeEl.textContent = '';
         }
     }
 
-    const imageElement = detailRoot.querySelector('[data-product-image]');
-    if (imageElement) {
-        imageElement.src = selectedProduct.image;
-        if (selectedProduct.imageSmall) {
-            imageElement.srcset = `${selectedProduct.imageSmall} 300w, ${selectedProduct.image} 800w`;
+    // Изображение и основная информация
+    const imageEl = detailRoot.querySelector('[data-product-image]');
+    if (imageEl) {
+        imageEl.src = item.image;
+        if (item.imageSmall) {
+            imageEl.srcset = `${item.imageSmall} 300w, ${item.image} 800w`;
         }
-        imageElement.alt = selectedProduct.alt || selectedProduct.title;
+        imageEl.alt = item.alt || item.title;
     }
 
-    const categoryElement = detailRoot.querySelector('[data-product-category]');
-    if (categoryElement) {
-        categoryElement.textContent = `Категория: ${selectedProduct.categoryLabel} · ★ ${selectedProduct.rating.toFixed(1)}`;
+    const finalPrice = getEffectivePrice(item);
+    const priceLabel =
+        item.discountPercent > 0
+            ? `${formatPrice(finalPrice)} (скидка ${item.discountPercent}%, старая цена ${formatPrice(item.price)})`
+            : formatPrice(finalPrice);
+
+    setText('[data-product-category]', `Категория: ${item.categoryLabel} · ★ ${item.rating.toFixed(1)}`, detailRoot);
+    setText('[data-product-title]', item.title, detailRoot);
+    setText('[data-product-description]', item.fullDescription || item.description, detailRoot);
+    setText('[data-product-price]', priceLabel, detailRoot);
+
+    const stockEl = detailRoot.querySelector('[data-product-stock]');
+    if (stockEl) {
+        stockEl.textContent = getProductStatus(item);
+        stockEl.classList.toggle('product__stock--unavailable', !item.isAvailable);
     }
 
-    const titleElement = detailRoot.querySelector('[data-product-title]');
-    if (titleElement) {
-        titleElement.textContent = selectedProduct.title;
-    }
+    // Таблица характеристик
+    setText('[data-spec-category]', item.categoryLabel);
+    setText('[data-spec-price]', formatPrice(finalPrice));
+    setText('[data-spec-rating]', `${item.rating.toFixed(1)} / 5.0`);
+    setText('[data-spec-stock]', getProductStatus(item));
+    setText('[data-spec-location]', item.location || 'Япония');
 
-    const descriptionElement = detailRoot.querySelector('[data-product-description]');
-    if (descriptionElement) {
-        descriptionElement.textContent =
-            selectedProduct.fullDescription || selectedProduct.description;
-    }
-
-    const finalPrice = getEffectivePrice(selectedProduct);
-    const priceElement = detailRoot.querySelector('[data-product-price]');
-    if (priceElement) {
-        if (selectedProduct.discountPercent > 0) {
-            priceElement.textContent = `${formatPrice(finalPrice)} (скидка ${selectedProduct.discountPercent}%, старая цена ${formatPrice(selectedProduct.price)})`;
-        } else {
-            priceElement.textContent = formatPrice(finalPrice);
-        }
-    }
-
-    const stockElement = detailRoot.querySelector('[data-product-stock]');
-    if (stockElement) {
-        stockElement.textContent = getProductStatus(selectedProduct);
-        stockElement.classList.toggle('product__stock--unavailable', !selectedProduct.isAvailable);
-    }
-
-    const specCategory = document.querySelector('[data-spec-category]');
-    const specPrice = document.querySelector('[data-spec-price]');
-    const specRating = document.querySelector('[data-spec-rating]');
-    const specStock = document.querySelector('[data-spec-stock]');
-    const specLocation = document.querySelector('[data-spec-location]');
-
-    if (specCategory) {
-        specCategory.textContent = selectedProduct.categoryLabel;
-    }
-    if (specPrice) {
-        specPrice.textContent = formatPrice(finalPrice);
-    }
-    if (specRating) {
-        specRating.textContent = `${selectedProduct.rating.toFixed(1)} / 5.0`;
-    }
-    if (specStock) {
-        specStock.textContent = getProductStatus(selectedProduct);
-    }
-    if (specLocation) {
-        specLocation.textContent = selectedProduct.location || 'Япония';
-    }
-
+    // Кнопки «Добавить в корзину», «Быстрый заказ» и «В избранное»
     const addToCartBtn = detailRoot.querySelector('[data-detail-add-cart]');
     const quickOrderBtn = detailRoot.querySelector('[data-detail-quick-order]');
     const favBtn = detailRoot.querySelector('[data-detail-favorite]');
 
     if (addToCartBtn) {
-        if (!selectedProduct.isAvailable) {
-            addToCartBtn.disabled = true;
-            addToCartBtn.textContent = 'Продано';
-        } else {
-            addToCartBtn.disabled = false;
-            addToCartBtn.textContent = 'Добавить в корзину';
+        addToCartBtn.disabled = !item.isAvailable;
+        addToCartBtn.textContent = item.isAvailable ? 'Добавить в корзину' : 'Продано';
+
+        if (item.isAvailable) {
             addToCartBtn.addEventListener('click', () => {
-                if (typeof addToCart === 'function') {
-                    const result = addToCart(selectedProduct.id, 1);
-                    if (result && result.ok === false && result.reason === 'limit') {
-                        showToast(`В корзине уже максимум (10 шт.) для «${selectedProduct.title}»`);
-                    } else if (!result || result.ok !== false) {
-                        showToast(`Добавлено в корзину: «${selectedProduct.title}»`);
-                    }
-                }
+                if (typeof addToCart !== 'function') return;
+                const res = addToCart(item.id, 1);
+                const msg =
+                    res && res.ok === false && res.reason === 'limit'
+                        ? `В корзине уже максимум (10 шт.) для «${item.title}»`
+                        : `Добавлено в корзину: «${item.title}»`;
+                showToast(msg);
             });
         }
     }
 
     if (quickOrderBtn) {
-        if (!selectedProduct.isAvailable) {
-            quickOrderBtn.disabled = true;
-        } else {
+        quickOrderBtn.disabled = !item.isAvailable;
+        if (item.isAvailable) {
             quickOrderBtn.addEventListener('click', () => {
                 if (typeof openOrderModal === 'function') {
-                    openOrderModal(selectedProduct.id, quickOrderBtn);
+                    openOrderModal(item.id, quickOrderBtn);
                 } else {
-                    window.location.href = `order.html?product=${encodeURIComponent(selectedProduct.slug)}`;
+                    window.location.href = `order.html?product=${encodeURIComponent(item.slug)}`;
                 }
             });
         }
     }
 
-    function syncDetailFavButton() {
-        if (!favBtn || typeof isFavorite !== 'function') {
-            return;
-        }
-        const active = isFavorite(selectedProduct.id);
-        favBtn.setAttribute('aria-pressed', String(active));
-        favBtn.textContent = active ? '♥ В избранном' : '♡ В избранное';
-    }
+    if (favBtn && typeof toggleFavorite === 'function' && typeof isFavorite === 'function') {
+        const syncFavLabel = () => {
+            const active = isFavorite(item.id);
+            favBtn.setAttribute('aria-pressed', String(active));
+            favBtn.textContent = active ? '♥ В избранном' : '♡ В избранное';
+        };
 
-    if (favBtn && typeof toggleFavorite === 'function') {
-        syncDetailFavButton();
+        syncFavLabel();
         favBtn.addEventListener('click', () => {
-            const added = toggleFavorite(selectedProduct.id);
-            syncDetailFavButton();
-            showToast(
-                added
-                    ? `«${selectedProduct.title}» в избранном`
-                    : `«${selectedProduct.title}» удалено из избранного`
-            );
+            const added = toggleFavorite(item.id);
+            syncFavLabel();
+            showToast(added ? `«${item.title}» в избранном` : `«${item.title}» удалено из избранного`);
         });
     }
 }

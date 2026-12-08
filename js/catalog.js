@@ -1,3 +1,8 @@
+// ============================================================================
+// js/catalog.js — Поиск, фильтрация, сортировка, пагинация и рендер карточек
+// ============================================================================
+
+// 1. Текущее состояние всех фильтров каталога
 const catalogState = {
     query: '',
     category: 'all',
@@ -10,21 +15,23 @@ const catalogState = {
     perPage: 6
 };
 
+// ============================================================================
+// 2. Чистые функции поиска, фильтрации и сортировки массива товаров
+// ============================================================================
+
+// Читает число из поля цены; для пустой строки возвращает null (фильтр не задан)
 function parseOptionalPrice(rawValue) {
     const trimmed = String(rawValue ?? '').trim();
     if (trimmed === '') {
         return null;
     }
     const parsed = Number(trimmed);
-    if (!Number.isFinite(parsed)) {
-        return null;
-    }
-    return parsed;
+    return Number.isFinite(parsed) ? parsed : null;
 }
 
+// Поиск по подстроке в названии или описании (без учёта регистра)
 function searchProducts(productsList, query) {
     const normalizedQuery = String(query ?? '').trim().toLowerCase();
-
     if (normalizedQuery === '') {
         return productsList;
     }
@@ -36,14 +43,15 @@ function searchProducts(productsList, query) {
     });
 }
 
+// Фильтр по выбранной категории ('all' — все категории)
 function filterProductsByCategory(productsList, category) {
     if (!category || category === 'all') {
         return productsList;
     }
-
     return productsList.filter((item) => item.category === category);
 }
 
+// Фильтр по диапазону итоговой цены (с учётом скидки на товар)
 function filterProductsByPrice(productsList, priceFrom, priceTo) {
     return productsList.filter((item) => {
         const finalPrice = getEffectivePrice(item);
@@ -57,28 +65,27 @@ function filterProductsByPrice(productsList, priceFrom, priceTo) {
     });
 }
 
+// Сортирует копию массива, не изменяя исходный массив products
 function sortProducts(productsList, sortType) {
-    const productsCopy = [...productsList];
+    const copy = [...productsList];
 
     if (sortType === 'price-asc') {
-        return productsCopy.sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b));
+        return copy.sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b));
     }
-
     if (sortType === 'price-desc') {
-        return productsCopy.sort((a, b) => getEffectivePrice(b) - getEffectivePrice(a));
+        return copy.sort((a, b) => getEffectivePrice(b) - getEffectivePrice(a));
     }
-
     if (sortType === 'title-asc') {
-        return productsCopy.sort((a, b) => a.title.localeCompare(b.title, 'ru'));
+        return copy.sort((a, b) => a.title.localeCompare(b.title, 'ru'));
     }
-
     if (sortType === 'rating-desc') {
-        return productsCopy.sort((a, b) => b.rating - a.rating);
+        return copy.sort((a, b) => b.rating - a.rating);
     }
 
-    return productsCopy;
+    return copy;
 }
 
+// Главный конвейер: последовательно применяет все фильтры и сортировку
 function getPreparedProducts(productsList, state) {
     let result = [...productsList];
 
@@ -89,162 +96,145 @@ function getPreparedProducts(productsList, state) {
     if (state.onlyAvailable) {
         result = result.filter((item) => item.isAvailable);
     }
-
     if (state.onlyFavorites && typeof isFavorite === 'function') {
         result = result.filter((item) => isFavorite(item.id));
     }
 
-    result = sortProducts(result, state.sort);
-
-    return result;
+    return sortProducts(result, state.sort);
 }
 
-function createProductCard(productItem) {
-    const card = document.createElement('article');
-    card.classList.add('product-card');
+// ============================================================================
+// 3. Генерация DOM-карточки товара (createElement + textContent, без innerHTML)
+// ============================================================================
 
-    if (productItem.isFeatured) {
-        card.classList.add('product-card--featured');
+function createCardElement(tagName, classNames = [], text = '') {
+    const el = document.createElement(tagName);
+    classNames.forEach((cls) => {
+        if (cls) {
+            el.classList.add(cls);
+        }
+    });
+    if (text !== '') {
+        el.textContent = text;
     }
-    if (productItem.discountPercent > 0) {
-        card.classList.add('product-card--discount');
-    }
-    if (!productItem.isAvailable) {
-        card.classList.add('product-card--unavailable');
-    }
+    return el;
+}
 
-    if (productItem.badgeType && productItem.badgeText) {
-        const badge = document.createElement('span');
-        badge.classList.add('badge', `badge--${productItem.badgeType}`, 'product-card__badge');
-        badge.textContent = productItem.badgeText;
+function createProductCard(item) {
+    const card = createCardElement('article', [
+        'product-card',
+        item.isFeatured ? 'product-card--featured' : '',
+        item.discountPercent > 0 ? 'product-card--discount' : '',
+        !item.isAvailable ? 'product-card--unavailable' : ''
+    ]);
+
+    // Бейдж («Хит», «Новинка», «−10%»)
+    if (item.badgeType && item.badgeText) {
+        const badge = createCardElement(
+            'span',
+            ['badge', `badge--${item.badgeType}`, 'product-card__badge'],
+            item.badgeText
+        );
         card.append(badge);
     }
 
+    // Кнопка избранного (♡ / ♥)
     if (typeof isFavorite === 'function') {
-        const favButton = document.createElement('button');
-        favButton.type = 'button';
-        favButton.classList.add('product-card__fav');
-        favButton.dataset.action = 'toggle-favorite';
-        favButton.dataset.productId = String(productItem.id);
-        const activeFav = isFavorite(productItem.id);
-        if (activeFav) {
-            favButton.classList.add('product-card__fav--active');
-        }
-        favButton.setAttribute('aria-pressed', String(activeFav));
-        favButton.setAttribute(
-            'aria-label',
-            activeFav
-                ? `Убрать «${productItem.title}» из избранного`
-                : `Добавить «${productItem.title}» в избранное`
+        const activeFav = isFavorite(item.id);
+        const favBtn = createCardElement(
+            'button',
+            ['product-card__fav', activeFav ? 'product-card__fav--active' : ''],
+            activeFav ? '♥' : '♡'
         );
-        favButton.textContent = activeFav ? '♥' : '♡';
-        card.append(favButton);
+        favBtn.type = 'button';
+        favBtn.dataset.action = 'toggle-favorite';
+        favBtn.dataset.productId = String(item.id);
+        favBtn.setAttribute('aria-pressed', String(activeFav));
+        favBtn.setAttribute(
+            'aria-label',
+            activeFav ? `Убрать «${item.title}» из избранного` : `Добавить «${item.title}» в избранное`
+        );
+        card.append(favBtn);
     }
 
-    const imageLink = document.createElement('a');
-    imageLink.classList.add('product-card__image-link');
-    imageLink.href = `product.html?id=${productItem.id}`;
+    // Адаптивное изображение со ссылкой на карточку товара
+    const imageLink = createCardElement('a', ['product-card__image-link']);
+    imageLink.href = `product.html?id=${item.id}`;
 
-    const image = document.createElement('img');
-    image.classList.add('product-card__image');
-    image.src = productItem.image;
-    if (productItem.imageSmall) {
-        image.srcset = `${productItem.imageSmall} 300w, ${productItem.image} 800w`;
+    const image = createCardElement('img', ['product-card__image']);
+    image.src = item.image;
+    if (item.imageSmall) {
+        image.srcset = `${item.imageSmall} 300w, ${item.image} 800w`;
         image.sizes = '(min-width: 1024px) 350px, (min-width: 600px) 50vw, 100vw';
     }
-    image.alt = productItem.alt || productItem.title;
+    image.alt = item.alt || item.title;
     image.width = 800;
     image.height = 1066;
     image.loading = 'lazy';
     imageLink.append(image);
 
-    const metaRow = document.createElement('div');
-    metaRow.classList.add('product-card__meta');
-
-    const categoryText = document.createElement('p');
-    categoryText.classList.add('product-card__category');
-    categoryText.textContent = productItem.categoryLabel;
-
-    const ratingText = document.createElement('span');
-    ratingText.classList.add('product-card__rating');
-    ratingText.setAttribute('aria-label', `Рейтинг ${productItem.rating} из 5`);
-    ratingText.textContent = `★ ${productItem.rating.toFixed(1)}`;
-
+    // Категория и рейтинг
+    const metaRow = createCardElement('div', ['product-card__meta']);
+    const categoryText = createCardElement('p', ['product-card__category'], item.categoryLabel);
+    const ratingText = createCardElement('span', ['product-card__rating'], `★ ${item.rating.toFixed(1)}`);
+    ratingText.setAttribute('aria-label', `Рейтинг ${item.rating} из 5`);
     metaRow.append(categoryText, ratingText);
 
-    const title = document.createElement('h3');
-    title.classList.add('product-card__title');
-    const titleLink = document.createElement('a');
-    titleLink.classList.add('product-card__title-link');
-    titleLink.href = `product.html?id=${productItem.id}`;
-    titleLink.textContent = productItem.title;
+    // Заголовок и краткое описание
+    const title = createCardElement('h3', ['product-card__title']);
+    const titleLink = createCardElement('a', ['product-card__title-link'], item.title);
+    titleLink.href = `product.html?id=${item.id}`;
     title.append(titleLink);
 
-    const description = document.createElement('p');
-    description.classList.add('product-card__description');
-    description.textContent = productItem.description;
+    const description = createCardElement('p', ['product-card__description'], item.description);
 
-    const priceRow = document.createElement('div');
-    priceRow.classList.add('product-card__price-row');
-
-    const finalPrice = getEffectivePrice(productItem);
-    const priceText = document.createElement('p');
-    priceText.classList.add('product-card__price');
-    priceText.textContent = formatPrice(finalPrice);
+    // Цена со скидкой и зачёркнутая старая цена
+    const priceRow = createCardElement('div', ['product-card__price-row']);
+    const priceText = createCardElement('p', ['product-card__price'], formatPrice(getEffectivePrice(item)));
     priceRow.append(priceText);
 
-    if (productItem.discountPercent > 0) {
-        const oldPrice = document.createElement('s');
-        oldPrice.classList.add('product-card__old-price');
-        oldPrice.textContent = formatPrice(productItem.price);
+    if (item.discountPercent > 0) {
+        const oldPrice = createCardElement('s', ['product-card__old-price'], formatPrice(item.price));
         priceRow.append(oldPrice);
     }
 
-    const status = document.createElement('p');
-    status.classList.add('product-card__status');
-    status.classList.add(
-        productItem.isAvailable
-            ? 'product-card__status--available'
-            : 'product-card__status--unavailable'
+    // Статус наличия
+    const statusClass = item.isAvailable
+        ? 'product-card__status--available'
+        : 'product-card__status--unavailable';
+    const status = createCardElement('p', ['product-card__status', statusClass], getProductStatus(item));
+
+    // Кнопки действий
+    const actions = createCardElement('div', ['product-card__actions']);
+
+    const cartBtn = createCardElement(
+        'button',
+        ['button', 'button--primary', 'product-card__button'],
+        item.isAvailable ? 'В корзину' : 'Продано'
     );
-    status.textContent = getProductStatus(productItem);
+    cartBtn.type = 'button';
+    cartBtn.dataset.action = 'add-to-cart';
+    cartBtn.dataset.productId = String(item.id);
+    cartBtn.disabled = !item.isAvailable;
 
-    const actions = document.createElement('div');
-    actions.classList.add('product-card__actions');
+    const quickOrderBtn = createCardElement('button', ['button', 'button--secondary'], 'Заказать');
+    quickOrderBtn.type = 'button';
+    quickOrderBtn.dataset.action = 'quick-order';
+    quickOrderBtn.dataset.productId = String(item.id);
+    quickOrderBtn.disabled = !item.isAvailable;
 
-    const cartButton = document.createElement('button');
-    cartButton.type = 'button';
-    cartButton.classList.add('button', 'button--primary', 'product-card__button');
-    cartButton.dataset.action = 'add-to-cart';
-    cartButton.dataset.productId = String(productItem.id);
+    const detailsLink = createCardElement('a', ['button', 'button--secondary'], 'Подробнее');
+    detailsLink.href = `product.html?id=${item.id}`;
 
-    if (productItem.isAvailable) {
-        cartButton.textContent = 'В корзину';
-    } else {
-        cartButton.disabled = true;
-        cartButton.textContent = 'Продано';
-    }
-
-    const quickOrderButton = document.createElement('button');
-    quickOrderButton.type = 'button';
-    quickOrderButton.classList.add('button', 'button--secondary');
-    quickOrderButton.dataset.action = 'quick-order';
-    quickOrderButton.dataset.productId = String(productItem.id);
-    quickOrderButton.textContent = 'Заказать';
-    if (!productItem.isAvailable) {
-        quickOrderButton.disabled = true;
-    }
-
-    const detailsLink = document.createElement('a');
-    detailsLink.classList.add('button', 'button--secondary');
-    detailsLink.href = `product.html?id=${productItem.id}`;
-    detailsLink.textContent = 'Подробнее';
-
-    actions.append(cartButton, quickOrderButton, detailsLink);
+    actions.append(cartBtn, quickOrderBtn, detailsLink);
     card.append(imageLink, metaRow, title, description, priceRow, status, actions);
 
     return card;
 }
+
+// ============================================================================
+// 4. Делегирование кликов по кнопкам карточек (В корзину / Заказать / Избранное)
+// ============================================================================
 
 function handleCardContainerClick(event, onStateMutated) {
     const actionButton = event.target.closest('[data-action]');
@@ -255,27 +245,21 @@ function handleCardContainerClick(event, onStateMutated) {
     const action = actionButton.dataset.action;
     const productId = Number(actionButton.dataset.productId);
     const selectedProduct = findProductById(products, productId);
-
     if (!selectedProduct) {
-        console.warn('Товар не найден:', productId);
         return;
     }
 
     if (action === 'add-to-cart') {
-        if (!selectedProduct.isAvailable) {
+        if (!selectedProduct.isAvailable || typeof addToCart !== 'function') {
             return;
         }
-        if (typeof addToCart === 'function') {
-            const result = addToCart(selectedProduct.id, 1);
-            if (typeof showToast === 'function') {
-                if (result && result.ok === false && result.reason === 'limit') {
-                    showToast(`В корзине уже максимум (10 шт.) для «${selectedProduct.title}»`);
-                } else if (!result || result.ok !== false) {
-                    showToast(`Добавлено в корзину: «${selectedProduct.title}»`);
-                }
-            }
-        } else {
-            console.log(`Товар добавлен в корзину: ${selectedProduct.title}`);
+        const result = addToCart(selectedProduct.id, 1);
+        if (typeof showToast === 'function') {
+            const toastText =
+                result && result.ok === false && result.reason === 'limit'
+                    ? `В корзине уже максимум (10 шт.) для «${selectedProduct.title}»`
+                    : `Добавлено в корзину: «${selectedProduct.title}»`;
+            showToast(toastText);
         }
         return;
     }
@@ -304,184 +288,162 @@ function handleCardContainerClick(event, onStateMutated) {
     }
 }
 
+// ============================================================================
+// 5. Отрисовка страницы каталога, пагинации и подключение обработчиков
+// ============================================================================
+
+function createPageButton(label, isCurrent, isDisabled, onClick) {
+    const btn = createCardElement(
+        'button',
+        ['button', isCurrent ? 'button--primary' : 'button--secondary', 'pagination__button'],
+        label
+    );
+    btn.type = 'button';
+    btn.disabled = isDisabled;
+    if (isCurrent) {
+        btn.setAttribute('aria-current', 'page');
+    }
+    btn.addEventListener('click', onClick);
+    return btn;
+}
+
+function renderPagination(paginationContainer, totalItems, onPageSelect) {
+    if (!paginationContainer) {
+        return;
+    }
+
+    paginationContainer.replaceChildren();
+    const totalPages = Math.ceil(totalItems / catalogState.perPage);
+
+    if (totalPages <= 1) {
+        paginationContainer.hidden = true;
+        return;
+    }
+
+    paginationContainer.hidden = false;
+
+    paginationContainer.append(
+        createPageButton('← Назад', false, catalogState.page <= 1, () => {
+            onPageSelect(catalogState.page - 1);
+        })
+    );
+
+    for (let pageNum = 1; pageNum <= totalPages; pageNum += 1) {
+        paginationContainer.append(
+            createPageButton(String(pageNum), pageNum === catalogState.page, false, () => {
+                onPageSelect(pageNum);
+            })
+        );
+    }
+
+    paginationContainer.append(
+        createPageButton('Вперёд →', false, catalogState.page >= totalPages, () => {
+            onPageSelect(catalogState.page + 1);
+        })
+    );
+}
+
 function initCatalogPage() {
     const productsContainer = document.querySelector('[data-products-container]');
     if (!productsContainer) {
         return;
     }
 
-    const searchInput = document.querySelector('#catalog-search');
-    const categoryFilter = document.querySelector('#category-filter');
-    const sortSelect = document.querySelector('#sort-select');
-    const priceFromInput = document.querySelector('#price-from');
-    const priceToInput = document.querySelector('#price-to');
-    const onlyAvailableInput = document.querySelector('#only-available');
-    const onlyFavoritesInput = document.querySelector('#only-favorites');
-    const perPageSelect = document.querySelector('#per-page-select');
-    const filtersForm = document.querySelector('#catalog-filters-form');
-    const catalogCount = document.querySelector('.catalog-count');
-    const catalogEmpty = document.querySelector('.catalog-empty');
-    const resetEmptyButton = document.querySelector('[data-reset-filters]');
-    const paginationContainer = document.querySelector('[data-pagination-container]');
+    const controls = {
+        searchInput: document.querySelector('#catalog-search'),
+        categoryFilter: document.querySelector('#category-filter'),
+        sortSelect: document.querySelector('#sort-select'),
+        priceFromInput: document.querySelector('#price-from'),
+        priceToInput: document.querySelector('#price-to'),
+        onlyAvailableInput: document.querySelector('#only-available'),
+        onlyFavoritesInput: document.querySelector('#only-favorites'),
+        perPageSelect: document.querySelector('#per-page-select'),
+        filtersForm: document.querySelector('#catalog-filters-form'),
+        catalogCount: document.querySelector('.catalog-count'),
+        catalogEmpty: document.querySelector('.catalog-empty'),
+        resetEmptyButton: document.querySelector('[data-reset-filters]'),
+        paginationContainer: document.querySelector('[data-pagination-container]')
+    };
 
-    const hashCategory = window.location.hash.replace('#', '').trim();
+    // Чтение стартовых параметров из URL (?category=..., #food, ?favorites=1)
     const urlParams = new URLSearchParams(window.location.search);
-    const paramCategory = urlParams.get('category');
-    const initialCategory = paramCategory || hashCategory;
+    const initialCategory = urlParams.get('category') || window.location.hash.replace('#', '').trim();
 
     if (initialCategory && Object.hasOwn(CATEGORIES, initialCategory) && initialCategory !== 'all') {
         catalogState.category = initialCategory;
-        if (categoryFilter) {
-            categoryFilter.value = initialCategory;
+        if (controls.categoryFilter) {
+            controls.categoryFilter.value = initialCategory;
         }
     }
 
     if (urlParams.get('favorites') === '1') {
         catalogState.onlyFavorites = true;
-        if (onlyFavoritesInput) {
-            onlyFavoritesInput.checked = true;
+        if (controls.onlyFavoritesInput) {
+            controls.onlyFavoritesInput.checked = true;
         }
     }
 
-    function renderPagination(totalItems) {
-        if (!paginationContainer) {
-            return;
-        }
-
-        paginationContainer.replaceChildren();
-
-        const totalPages = Math.ceil(totalItems / catalogState.perPage);
-        if (totalPages <= 1) {
-            paginationContainer.hidden = true;
-            return;
-        }
-
-        paginationContainer.hidden = false;
-
-        const prevButton = document.createElement('button');
-        prevButton.type = 'button';
-        prevButton.classList.add('button', 'button--secondary', 'pagination__button');
-        prevButton.textContent = '← Назад';
-        prevButton.disabled = catalogState.page <= 1;
-        prevButton.addEventListener('click', () => {
-            if (catalogState.page > 1) {
-                catalogState.page -= 1;
-                updateCatalog(true);
-            }
-        });
-        paginationContainer.append(prevButton);
-
-        for (let pageNumber = 1; pageNumber <= totalPages; pageNumber += 1) {
-            const pageButton = document.createElement('button');
-            pageButton.type = 'button';
-            pageButton.classList.add('button', 'pagination__button');
-            if (pageNumber === catalogState.page) {
-                pageButton.classList.add('button--primary');
-                pageButton.setAttribute('aria-current', 'page');
-            } else {
-                pageButton.classList.add('button--secondary');
-            }
-            pageButton.textContent = String(pageNumber);
-            pageButton.addEventListener('click', () => {
-                catalogState.page = pageNumber;
-                updateCatalog(true);
-            });
-            paginationContainer.append(pageButton);
-        }
-
-        const nextButton = document.createElement('button');
-        nextButton.type = 'button';
-        nextButton.classList.add('button', 'button--secondary', 'pagination__button');
-        nextButton.textContent = 'Вперёд →';
-        nextButton.disabled = catalogState.page >= totalPages;
-        nextButton.addEventListener('click', () => {
-            if (catalogState.page < totalPages) {
-                catalogState.page += 1;
-                updateCatalog(true);
-            }
-        });
-        paginationContainer.append(nextButton);
-    }
-
-    function renderProducts(productsToRender) {
-        productsContainer.replaceChildren();
-
-        const totalFound = productsToRender.length;
+    // Пересчёт и рендер карточек в соответствии с catalogState
+    function updateCatalog(shouldScroll = false) {
+        const prepared = getPreparedProducts(products, catalogState);
+        const totalFound = prepared.length;
         const totalPages = Math.max(1, Math.ceil(totalFound / catalogState.perPage));
+
         if (catalogState.page > totalPages) {
             catalogState.page = totalPages;
         }
 
-        const startIndex = (catalogState.page - 1) * catalogState.perPage;
-        const visibleProducts = productsToRender.slice(startIndex, startIndex + catalogState.perPage);
+        const start = (catalogState.page - 1) * catalogState.perPage;
+        const visibleItems = prepared.slice(start, start + catalogState.perPage);
 
-        if (catalogCount) {
-            if (totalFound === 0) {
-                catalogCount.textContent = 'Найдено товаров: 0';
-            } else if (totalFound > visibleProducts.length) {
-                const endIndex = startIndex + visibleProducts.length;
-                catalogCount.textContent = `Найдено товаров: ${totalFound} (показаны ${startIndex + 1}–${endIndex})`;
-            } else {
-                catalogCount.textContent = `Найдено товаров: ${totalFound}`;
-            }
-        }
-
-        if (catalogEmpty) {
-            catalogEmpty.hidden = totalFound > 0;
-        }
-
-        visibleProducts.forEach((item) => {
-            const card = createProductCard(item);
-            productsContainer.append(card);
+        productsContainer.replaceChildren();
+        visibleItems.forEach((item) => {
+            productsContainer.append(createProductCard(item));
         });
 
-        renderPagination(totalFound);
-    }
+        if (controls.catalogCount) {
+            controls.catalogCount.textContent =
+                totalFound > visibleItems.length
+                    ? `Найдено товаров: ${totalFound} (показаны ${start + 1}–${start + visibleItems.length})`
+                    : `Найдено товаров: ${totalFound}`;
+        }
 
-    function updateCatalog(shouldScroll = false) {
-        const preparedProducts = getPreparedProducts(products, catalogState);
-        renderProducts(preparedProducts);
+        if (controls.catalogEmpty) {
+            controls.catalogEmpty.hidden = totalFound > 0;
+        }
+
+        renderPagination(controls.paginationContainer, totalFound, (nextPage) => {
+            catalogState.page = nextPage;
+            updateCatalog(true);
+        });
 
         if (shouldScroll) {
             productsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
     }
 
+    // Полный сброс фильтров к начальному состоянию
     function resetAllFilters() {
-        catalogState.query = '';
-        catalogState.category = 'all';
-        catalogState.sort = 'default';
-        catalogState.priceFrom = null;
-        catalogState.priceTo = null;
-        catalogState.onlyAvailable = false;
-        catalogState.onlyFavorites = false;
-        catalogState.page = 1;
-        catalogState.perPage = 6;
+        Object.assign(catalogState, {
+            query: '',
+            category: 'all',
+            sort: 'default',
+            priceFrom: null,
+            priceTo: null,
+            onlyAvailable: false,
+            onlyFavorites: false,
+            page: 1,
+            perPage: 6
+        });
 
-        if (searchInput) {
-            searchInput.value = '';
-        }
-        if (categoryFilter) {
-            categoryFilter.value = 'all';
-        }
-        if (sortSelect) {
-            sortSelect.value = 'default';
-        }
-        if (perPageSelect) {
-            perPageSelect.value = '6';
-        }
-        if (priceFromInput) {
-            priceFromInput.value = '';
-        }
-        if (priceToInput) {
-            priceToInput.value = '';
-        }
-        if (onlyAvailableInput) {
-            onlyAvailableInput.checked = false;
-        }
-        if (onlyFavoritesInput) {
-            onlyFavoritesInput.checked = false;
-        }
+        if (controls.searchInput) controls.searchInput.value = '';
+        if (controls.categoryFilter) controls.categoryFilter.value = 'all';
+        if (controls.sortSelect) controls.sortSelect.value = 'default';
+        if (controls.perPageSelect) controls.perPageSelect.value = '6';
+        if (controls.priceFromInput) controls.priceFromInput.value = '';
+        if (controls.priceToInput) controls.priceToInput.value = '';
+        if (controls.onlyAvailableInput) controls.onlyAvailableInput.checked = false;
+        if (controls.onlyFavoritesInput) controls.onlyFavoritesInput.checked = false;
 
         if (window.location.search || window.location.hash) {
             window.history.replaceState(null, '', window.location.pathname);
@@ -490,98 +452,78 @@ function initCatalogPage() {
         updateCatalog();
     }
 
-    if (searchInput) {
-        searchInput.addEventListener('input', (event) => {
-            catalogState.query = event.target.value;
+    // Подписка на события элементов фильтрации и сортировки
+    controls.searchInput?.addEventListener('input', (e) => {
+        catalogState.query = e.target.value;
+        catalogState.page = 1;
+        updateCatalog();
+    });
+
+    controls.categoryFilter?.addEventListener('change', (e) => {
+        catalogState.category = e.target.value;
+        catalogState.page = 1;
+        updateCatalog();
+    });
+
+    controls.sortSelect?.addEventListener('change', (e) => {
+        catalogState.sort = e.target.value;
+        catalogState.page = 1;
+        updateCatalog();
+    });
+
+    controls.priceFromInput?.addEventListener('input', (e) => {
+        catalogState.priceFrom = parseOptionalPrice(e.target.value);
+        catalogState.page = 1;
+        updateCatalog();
+    });
+
+    controls.priceToInput?.addEventListener('input', (e) => {
+        catalogState.priceTo = parseOptionalPrice(e.target.value);
+        catalogState.page = 1;
+        updateCatalog();
+    });
+
+    controls.onlyAvailableInput?.addEventListener('change', (e) => {
+        catalogState.onlyAvailable = e.target.checked;
+        catalogState.page = 1;
+        updateCatalog();
+    });
+
+    controls.onlyFavoritesInput?.addEventListener('change', (e) => {
+        catalogState.onlyFavorites = e.target.checked;
+        catalogState.page = 1;
+        updateCatalog();
+    });
+
+    controls.perPageSelect?.addEventListener('change', (e) => {
+        const parsed = Number(e.target.value);
+        if (Number.isFinite(parsed) && parsed > 0) {
+            catalogState.perPage = parsed;
             catalogState.page = 1;
             updateCatalog();
-        });
-    }
+        }
+    });
 
-    if (categoryFilter) {
-        categoryFilter.addEventListener('change', (event) => {
-            catalogState.category = event.target.value;
-            catalogState.page = 1;
-            updateCatalog();
-        });
-    }
+    controls.filtersForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        updateCatalog();
+    });
 
-    if (sortSelect) {
-        sortSelect.addEventListener('change', (event) => {
-            catalogState.sort = event.target.value;
-            catalogState.page = 1;
-            updateCatalog();
-        });
-    }
+    controls.filtersForm?.addEventListener('reset', (e) => {
+        e.preventDefault();
+        resetAllFilters();
+    });
 
-    if (priceFromInput) {
-        priceFromInput.addEventListener('input', (event) => {
-            catalogState.priceFrom = parseOptionalPrice(event.target.value);
-            catalogState.page = 1;
-            updateCatalog();
-        });
-    }
+    controls.resetEmptyButton?.addEventListener('click', resetAllFilters);
 
-    if (priceToInput) {
-        priceToInput.addEventListener('input', (event) => {
-            catalogState.priceTo = parseOptionalPrice(event.target.value);
-            catalogState.page = 1;
-            updateCatalog();
-        });
-    }
-
-    if (onlyAvailableInput) {
-        onlyAvailableInput.addEventListener('change', (event) => {
-            catalogState.onlyAvailable = event.target.checked;
-            catalogState.page = 1;
-            updateCatalog();
-        });
-    }
-
-    if (onlyFavoritesInput) {
-        onlyFavoritesInput.addEventListener('change', (event) => {
-            catalogState.onlyFavorites = event.target.checked;
-            catalogState.page = 1;
-            updateCatalog();
-        });
-    }
-
-    if (perPageSelect) {
-        perPageSelect.addEventListener('change', (event) => {
-            const parsedPerPage = Number(event.target.value);
-            if (Number.isFinite(parsedPerPage) && parsedPerPage > 0) {
-                catalogState.perPage = parsedPerPage;
-                catalogState.page = 1;
-                updateCatalog();
-            }
-        });
-    }
-
-    if (filtersForm) {
-        filtersForm.addEventListener('submit', (event) => {
-            event.preventDefault();
-            updateCatalog();
-        });
-
-        filtersForm.addEventListener('reset', (event) => {
-            event.preventDefault();
-            resetAllFilters();
-        });
-    }
-
-    if (resetEmptyButton) {
-        resetEmptyButton.addEventListener('click', () => {
-            resetAllFilters();
-        });
-    }
-
-    productsContainer.addEventListener('click', (event) => {
-        handleCardContainerClick(event, () => updateCatalog());
+    productsContainer.addEventListener('click', (e) => {
+        handleCardContainerClick(e, () => updateCatalog());
     });
 
     updateCatalog();
 }
 
+// Секция «Популярные товары» на главной странице (index.html)
 function initPopularProductsSection() {
     const popularContainer = document.querySelector('[data-popular-container]');
     if (!popularContainer) {
@@ -590,14 +532,13 @@ function initPopularProductsSection() {
 
     function renderPopular() {
         popularContainer.replaceChildren();
-        const popularItems = products.filter((item) => item.isPopular);
-        popularItems.forEach((item) => {
-            popularContainer.append(createProductCard(item));
-        });
+        products
+            .filter((item) => item.isPopular)
+            .forEach((item) => popularContainer.append(createProductCard(item)));
     }
 
-    popularContainer.addEventListener('click', (event) => {
-        handleCardContainerClick(event, renderPopular);
+    popularContainer.addEventListener('click', (e) => {
+        handleCardContainerClick(e, renderPopular);
     });
 
     renderPopular();

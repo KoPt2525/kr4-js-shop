@@ -1,24 +1,25 @@
+// ============================================================================
+// js/modal.js — Модальное окно быстрого заказа (<dialog id="order-dialog">)
+// ============================================================================
+
 let lastModalTrigger = null;
 
+// Открывает модальное окно для выбранного товара и очищает прошлые ошибки
 function openOrderModal(productId, triggerElement = null) {
     const orderDialog = document.querySelector('#order-dialog');
-    if (!orderDialog) {
-        return;
-    }
-
     const selectedProduct = findProductById(products, productId);
-    if (!selectedProduct) {
+
+    if (!orderDialog || !selectedProduct) {
         return;
     }
 
     lastModalTrigger = triggerElement || document.activeElement;
 
+    // Сбрасываем поля и сообщения валидации от предыдущего открытия
     const modalForm = orderDialog.querySelector('.order-form');
     if (modalForm) {
         modalForm.reset();
-        if (typeof modalForm._clearValidationUI === 'function') {
-            modalForm._clearValidationUI();
-        }
+        modalForm._clearValidationUI?.();
     }
 
     const pageSuccessBanner = document.querySelector('#success-message');
@@ -27,16 +28,14 @@ function openOrderModal(productId, triggerElement = null) {
         pageSuccessBanner.textContent = '';
     }
 
+    // Записываем название и актуальную цену выбранного фото
+    const labelText = `${selectedProduct.title} — ${formatPrice(getEffectivePrice(selectedProduct))}`;
     const selectedProductInput = orderDialog.querySelector('#selected-product');
     const dialogProductText = orderDialog.querySelector('#order-dialog-product');
-
-    const finalPrice = getEffectivePrice(selectedProduct);
-    const labelText = `${selectedProduct.title} — ${formatPrice(finalPrice)}`;
 
     if (selectedProductInput) {
         selectedProductInput.value = labelText;
     }
-
     if (dialogProductText) {
         dialogProductText.textContent = `Вы заказываете: ${labelText}`;
     }
@@ -44,30 +43,27 @@ function openOrderModal(productId, triggerElement = null) {
     orderDialog.showModal();
 }
 
+// Подключает закрытие окна и возврат фокуса на кнопку-источник
 function initOrderModal() {
     const orderDialog = document.querySelector('#order-dialog');
     if (!orderDialog) {
         return;
     }
 
-    const closeDialogButton = orderDialog.querySelector('#close-order-dialog');
-    if (closeDialogButton) {
-        closeDialogButton.addEventListener('click', () => {
-            orderDialog.close();
-        });
-    }
+    const closeBtn = orderDialog.querySelector('#close-order-dialog');
+    closeBtn?.addEventListener('click', () => orderDialog.close());
 
+    // Закрытие при клике по затемнённой подложке вокруг окна
     orderDialog.addEventListener('click', (event) => {
         if (event.target === orderDialog) {
             orderDialog.close();
         }
     });
 
+    // Очистка ошибок и возврат фокуса после закрытия (в т.ч. по клавише Escape)
     orderDialog.addEventListener('close', () => {
-        const modalForm = orderDialog.querySelector('.order-form');
-        if (modalForm && typeof modalForm._clearValidationUI === 'function') {
-            modalForm._clearValidationUI();
-        }
+        orderDialog.querySelector('.order-form')?._clearValidationUI?.();
+
         if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
             lastModalTrigger.focus();
             lastModalTrigger = null;

@@ -1,3 +1,8 @@
+// ============================================================================
+// js/data.js — Данные магазина (категории, промокоды, товары) и расчёты цен
+// ============================================================================
+
+// Справочник категорий каталога (ключи совпадают с value в фильтре)
 const CATEGORIES = {
     all: 'Все категории',
     pets: 'Котята и щенки',
@@ -6,6 +11,7 @@ const CATEGORIES = {
     places: 'Достопримечательности'
 };
 
+// Доступные промокоды для корзины
 const PROMO_CODES = {
     JAPAN10: {
         code: 'JAPAN10',
@@ -19,6 +25,7 @@ const PROMO_CODES = {
     }
 };
 
+// Массив из 12 товаров с единой структурой свойств
 const products = [
     {
         id: 1,
@@ -274,10 +281,16 @@ const products = [
     }
 ];
 
+// ============================================================================
+// Базовые функции расчёта цены, поиска по ID и статистики каталога
+// ============================================================================
+
+// Форматирует число в строку вида "1 080 руб."
 function formatPrice(price) {
     return `${Math.round(price).toLocaleString('ru-RU')} руб.`;
 }
 
+// Считает размер скидки в рублях
 function calculateDiscount(price, discountPercent) {
     if (!discountPercent || discountPercent <= 0) {
         return 0;
@@ -285,52 +298,60 @@ function calculateDiscount(price, discountPercent) {
     return Math.round((price * discountPercent) / 100);
 }
 
+// Возвращает цену после вычета скидки
 function calculateFinalPrice(price, discountPercent) {
     return price - calculateDiscount(price, discountPercent);
 }
 
+// Возвращает итоговую цену конкретного объекта товара
 function getEffectivePrice(productItem) {
     return calculateFinalPrice(productItem.price, productItem.discountPercent);
 }
 
+// Возвращает текстовый статус наличия товара
 function getProductStatus(productItem) {
-    if (productItem.isAvailable) {
-        return 'В наличии';
-    }
-    return 'Нет в наличии';
+    return productItem.isAvailable ? 'В наличии' : 'Нет в наличии';
 }
 
+// Собирает короткую текстовую сводку по одному товару
 function createProductSummary(productItem) {
     const finalPrice = getEffectivePrice(productItem);
     const status = getProductStatus(productItem);
     return `${productItem.title}: ${formatPrice(finalPrice)} (статус: ${status})`;
 }
 
+// Возвращает массив названий товаров
 function getProductTitles(productsList) {
     return productsList.map((item) => item.title);
 }
 
+// Возвращает только товары в наличии
 function getAvailableProducts(productsList) {
     return productsList.filter((item) => item.isAvailable);
 }
 
+// Ищет товар по числовому id
 function findProductById(productsList, id) {
     const numericId = Number(id);
     return productsList.find((item) => item.id === numericId);
 }
 
+// Ищет товар по символьному коду slug
 function findProductBySlug(productsList, slug) {
     return productsList.find((item) => item.slug === slug);
 }
 
+// Считает суммарную стоимость списка товаров (с учётом скидок)
 function calculateTotalPrice(productsList) {
     return productsList.reduce((sum, item) => sum + getEffectivePrice(item), 0);
 }
 
+// Считает количество доступных к покупке товаров
 function countAvailableProducts(productsList) {
     return getAvailableProducts(productsList).length;
 }
 
+// Считает среднюю цену товара в списке
 function calculateAveragePrice(productsList) {
     if (productsList.length === 0) {
         return 0;
