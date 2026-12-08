@@ -13,9 +13,22 @@ function openOrderModal(productId, triggerElement = null) {
 
     lastModalTrigger = triggerElement || document.activeElement;
 
+    const modalForm = orderDialog.querySelector('.order-form');
+    if (modalForm) {
+        modalForm.reset();
+        if (typeof modalForm._clearValidationUI === 'function') {
+            modalForm._clearValidationUI();
+        }
+    }
+
+    const pageSuccessBanner = document.querySelector('#success-message');
+    if (pageSuccessBanner) {
+        pageSuccessBanner.hidden = true;
+        pageSuccessBanner.textContent = '';
+    }
+
     const selectedProductInput = orderDialog.querySelector('#selected-product');
     const dialogProductText = orderDialog.querySelector('#order-dialog-product');
-    const formMessage = orderDialog.querySelector('.form-message');
 
     const finalPrice = getEffectivePrice(selectedProduct);
     const labelText = `${selectedProduct.title} — ${formatPrice(finalPrice)}`;
@@ -26,11 +39,6 @@ function openOrderModal(productId, triggerElement = null) {
 
     if (dialogProductText) {
         dialogProductText.textContent = `Вы заказываете: ${labelText}`;
-    }
-
-    if (formMessage) {
-        formMessage.textContent = '';
-        formMessage.classList.remove('form-message--error', 'form-message--success');
     }
 
     orderDialog.showModal();
@@ -56,6 +64,10 @@ function initOrderModal() {
     });
 
     orderDialog.addEventListener('close', () => {
+        const modalForm = orderDialog.querySelector('.order-form');
+        if (modalForm && typeof modalForm._clearValidationUI === 'function') {
+            modalForm._clearValidationUI();
+        }
         if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
             lastModalTrigger.focus();
             lastModalTrigger = null;

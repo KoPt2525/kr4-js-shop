@@ -303,7 +303,7 @@ function getProductStatus(productItem) {
 function createProductSummary(productItem) {
     const finalPrice = getEffectivePrice(productItem);
     const status = getProductStatus(productItem);
-    return `${productItem.title}: ${formatPrice(finalPrice)}. Статус: ${status}.`;
+    return `${productItem.title}: ${formatPrice(finalPrice)} (статус: ${status})`;
 }
 
 function getProductTitles(productsList) {

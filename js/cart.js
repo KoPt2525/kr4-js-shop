@@ -11,6 +11,10 @@ function showToast(message) {
         document.body.append(toastHost);
     }
 
+    while (toastHost.children.length >= 2) {
+        toastHost.firstElementChild.remove();
+    }
+
     const toast = document.createElement('div');
     toast.classList.add('toast');
     toast.textContent = message;
@@ -21,7 +25,7 @@ function showToast(message) {
         window.setTimeout(() => {
             toast.remove();
         }, 250);
-    }, 2400);
+    }, 2200);
 }
 
 function getCartItems() {
@@ -106,11 +110,14 @@ function addToCart(productId, quantityToAdd = 1) {
     const numericId = Number(productId);
     const productItem = findProductById(products, numericId);
     if (!productItem || !productItem.isAvailable) {
-        return false;
+        return { ok: false, reason: 'unavailable' };
     }
 
     const existing = cartItemsState.find((item) => item.productId === numericId);
     if (existing) {
+        if (existing.quantity >= 10) {
+            return { ok: false, reason: 'limit', quantity: existing.quantity };
+        }
         existing.quantity = Math.min(10, existing.quantity + quantityToAdd);
     } else {
         cartItemsState.push({
@@ -120,7 +127,7 @@ function addToCart(productId, quantityToAdd = 1) {
     }
 
     persistAndSyncCart();
-    return true;
+    return { ok: true };
 }
 
 function changeCartItemQuantity(productId, delta) {
@@ -143,6 +150,12 @@ function changeCartItemQuantity(productId, delta) {
 function removeFromCart(productId) {
     const numericId = Number(productId);
     cartItemsState = cartItemsState.filter((item) => item.productId !== numericId);
+    if (cartItemsState.length === 0 && activePromoCodeState) {
+        activePromoCodeState = '';
+        if (typeof savePromoToStorage === 'function') {
+            savePromoToStorage('');
+        }
+    }
     persistAndSyncCart();
 }
 
@@ -350,6 +363,19 @@ function renderCartPage() {
         }
         if (cartContentWrapper) {
             cartContentWrapper.hidden = true;
+        }
+        const promoInputEmpty = document.querySelector('#promo-code-input');
+        const promoMessageEmpty = document.querySelector('#promo-message');
+        const promoResetEmpty = document.querySelector('#promo-reset-button');
+        if (promoInputEmpty) {
+            promoInputEmpty.value = '';
+        }
+        if (promoMessageEmpty) {
+            promoMessageEmpty.textContent = '';
+            promoMessageEmpty.classList.remove('form-message--error', 'form-message--success');
+        }
+        if (promoResetEmpty) {
+            promoResetEmpty.hidden = true;
         }
         return;
     }

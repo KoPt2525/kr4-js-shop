@@ -12,15 +12,13 @@ function extractPhoneDigits(rawValue) {
     return `7${digits}`;
 }
 
-function formatRussianPhone(rawValue) {
-    const digits = extractPhoneDigits(rawValue);
-    if (!digits) {
+function formatRussianPhoneFromDigits(normalizedDigits) {
+    if (!normalizedDigits) {
         return '';
     }
 
-    const visible = digits.slice(0, 11);
-    const extra = digits.slice(11);
-    const body = visible.slice(1);
+    const capped = normalizedDigits.slice(0, 11);
+    const body = capped.slice(1);
 
     let formatted = '+7';
     if (body.length > 0) {
@@ -38,11 +36,56 @@ function formatRussianPhone(rawValue) {
     if (body.length > 8) {
         formatted += `-${body.slice(8, 10)}`;
     }
-    if (extra.length > 0) {
-        formatted += ` ${extra}`;
-    }
 
     return formatted;
+}
+
+function formatRussianPhone(rawValue) {
+    return formatRussianPhoneFromDigits(extractPhoneDigits(rawValue));
+}
+
+function countNormalizedDigitsBeforeCursor(rawValue, cursorIndex) {
+    const fullDigits = extractPhoneDigits(rawValue);
+    if (!fullDigits) {
+        return 0;
+    }
+
+    const rawBefore = rawValue.slice(0, cursorIndex);
+    const rawDigitsBefore = rawBefore.replace(/\D/g, '');
+    if (rawDigitsBefore === '') {
+        return 0;
+    }
+
+    const rawAllDigits = rawValue.replace(/\D/g, '');
+    const hadImplicitPrefix = !rawAllDigits.startsWith('7') && !rawAllDigits.startsWith('8');
+    const count = rawDigitsBefore.length + (hadImplicitPrefix ? 1 : 0);
+    return Math.min(11, count);
+}
+
+function findCursorPositionAfterDigitCount(formattedPhone, targetDigitCount) {
+    if (!formattedPhone || targetDigitCount <= 0) {
+        return 0;
+    }
+
+    let seenDigits = 0;
+    for (let i = 0; i < formattedPhone.length; i += 1) {
+        if (/\d/.test(formattedPhone[i])) {
+            seenDigits += 1;
+            if (seenDigits === targetDigitCount) {
+                return i + 1;
+            }
+        }
+    }
+
+    return formattedPhone.length;
+}
+
+function getTodayIsoLocal() {
+    const now = new Date();
+    const year = String(now.getFullYear());
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
 }
 
 function showFieldError(input, errorElement, message) {
@@ -79,6 +122,7 @@ function setupOrderForm(formElement) {
     const productSelect = formElement.querySelector('[name="product"]');
     const topicSelect = formElement.querySelector('[name="topic"]');
     const quantityInput = formElement.querySelector('[name="quantity"]');
+    const dateInput = formElement.querySelector('[name="date"]');
     const agreementInput = formElement.querySelector('[name="agreement"]');
 
     const nameError = formElement.querySelector('[data-error-for="name"]');
@@ -87,10 +131,23 @@ function setupOrderForm(formElement) {
     const productError = formElement.querySelector('[data-error-for="product"]');
     const topicError = formElement.querySelector('[data-error-for="topic"]');
     const quantityError = formElement.querySelector('[data-error-for="quantity"]');
+    const dateError = formElement.querySelector('[data-error-for="date"]');
     const agreementError = formElement.querySelector('[data-error-for="agreement"]');
 
     const formMessage = formElement.querySelector('.form-message');
     const orderPreview = formElement.querySelector('[data-order-preview]');
+
+    if (dateInput) {
+        dateInput.min = getTodayIsoLocal();
+    }
+
+    function hideGlobalSuccessBanner() {
+        const pageSuccessBanner = document.querySelector('#success-message');
+        if (pageSuccessBanner) {
+            pageSuccessBanner.hidden = true;
+            pageSuccessBanner.textContent = '';
+        }
+    }
 
     function populateProductOptions() {
         if (!productSelect || typeof products === 'undefined') {
@@ -128,21 +185,32 @@ function setupOrderForm(formElement) {
         const requestedProduct = params.get('product');
         const requestedSource = params.get('source');
 
+        let initialValue = '';
         if (requestedSource === 'cart' && productSelect.querySelector('option[value="cart"]')) {
-            productSelect.value = 'cart';
-        } else if (requestedProduct && productSelect.querySelector(`option[value="${CSS.escape(requestedProduct)}"]`)) {
-            productSelect.value = requestedProduct;
+            initialValue = 'cart';
+        } else if (
+            requestedProduct &&
+            productSelect.querySelector(`option[value="${CSS.escape(requestedProduct)}"]`)
+        ) {
+            initialValue = requestedProduct;
         } else if (productSelect.querySelector('option[value="cart"]')) {
-            productSelect.value = 'cart';
+            initialValue = 'cart';
         }
+
+        productSelect.value = initialValue;
     }
 
     function updateOrderPreview() {
+        const selectedValue = productSelect ? productSelect.value : '';
+
+        if (quantityInput) {
+            quantityInput.disabled = selectedValue === 'cart';
+        }
+
         if (!orderPreview || !productSelect) {
             return;
         }
 
-        const selectedValue = productSelect.value;
         if (!selectedValue) {
             orderPreview.hidden = true;
             orderPreview.textContent = '';
@@ -152,31 +220,30 @@ function setupOrderForm(formElement) {
         if (selectedValue === 'cart' && typeof calculateCartTotals === 'function') {
             const totals = calculateCartTotals();
             if (totals.totalCount > 0) {
-                if (quantityInput) {
-                    quantityInput.disabled = true;
-                }
                 orderPreview.hidden = false;
-                orderPreview.textContent = `Оформление корзины: ${totals.totalCount} шт. на сумму ${formatPrice(totals.finalTotal)}.`;
+                orderPreview.textContent = `Оформление корзины: ${totals.totalCount} шт. на сумму ${formatPrice(totals.finalTotal)}`;
                 return;
             }
-        }
-
-        if (quantityInput) {
-            quantityInput.disabled = false;
         }
 
         const selectedProduct = findProductBySlug(products, selectedValue);
         if (!selectedProduct) {
             orderPreview.hidden = true;
+            orderPreview.textContent = '';
             return;
         }
 
         const rawQty = quantityInput ? quantityInput.value.trim() : '1';
-        const qty = rawQty !== '' && Number.isFinite(Number(rawQty)) ? Math.max(1, Number(rawQty)) : 1;
-        const sum = getEffectivePrice(selectedProduct) * qty;
+        const parsedQty = Number(rawQty);
+        if (rawQty === '' || !Number.isInteger(parsedQty) || parsedQty < 1 || parsedQty > 10) {
+            orderPreview.hidden = false;
+            orderPreview.textContent = 'Укажите целое количество от 1 до 10 шт. для расчёта суммы.';
+            return;
+        }
 
+        const sum = getEffectivePrice(selectedProduct) * parsedQty;
         orderPreview.hidden = false;
-        orderPreview.textContent = `К оплате за «${selectedProduct.title}» (${qty} шт.): ${formatPrice(sum)}`;
+        orderPreview.textContent = `К оплате за «${selectedProduct.title}» (${parsedQty} шт.): ${formatPrice(sum)}`;
     }
 
     function validateName() {
@@ -210,9 +277,8 @@ function setupOrderForm(formElement) {
         if (!phoneInput) {
             return true;
         }
-        const rawDigits = phoneInput.value.replace(/\D/g, '');
         const normalized = extractPhoneDigits(phoneInput.value);
-        if (rawDigits.length !== 11 || normalized.length !== 11 || !normalized.startsWith('7')) {
+        if (normalized.length !== 11 || !normalized.startsWith('7')) {
             showFieldError(phoneInput, phoneError, 'Введите корректный номер телефона из 11 цифр.');
             return false;
         }
@@ -259,6 +325,24 @@ function setupOrderForm(formElement) {
         return true;
     }
 
+    function validateDate() {
+        if (!dateInput) {
+            return true;
+        }
+        const raw = dateInput.value.trim();
+        if (raw === '') {
+            clearFieldError(dateInput, dateError);
+            return true;
+        }
+        const today = getTodayIsoLocal();
+        if (raw < today) {
+            showFieldError(dateInput, dateError, 'Дата связи не может быть в прошлом.');
+            return false;
+        }
+        clearFieldError(dateInput, dateError);
+        return true;
+    }
+
     function validateAgreement() {
         if (!agreementInput) {
             return true;
@@ -284,26 +368,118 @@ function setupOrderForm(formElement) {
         }
     }
 
+    function clearAllErrorsAndMessages() {
+        clearFieldError(nameInput, nameError);
+        clearFieldError(emailInput, emailError);
+        clearFieldError(phoneInput, phoneError);
+        clearFieldError(productSelect, productError);
+        clearFieldError(topicSelect, topicError);
+        clearFieldError(quantityInput, quantityError);
+        clearFieldError(dateInput, dateError);
+        clearFieldError(agreementInput, agreementError);
+        setFormStatus('', '');
+    }
+
+    formElement._clearValidationUI = clearAllErrorsAndMessages;
+
     populateProductOptions();
     updateOrderPreview();
 
     if (nameInput) {
-        nameInput.addEventListener('input', validateName);
+        nameInput.addEventListener('input', () => {
+            if (nameInput.hasAttribute('aria-invalid') || nameInput.value.trim().length >= 2) {
+                validateName();
+            }
+        });
+        nameInput.addEventListener('blur', () => {
+            if (nameInput.value.trim() !== '') {
+                validateName();
+            }
+        });
     }
 
     if (emailInput) {
-        emailInput.addEventListener('input', validateEmail);
+        emailInput.addEventListener('input', () => {
+            if (emailInput.hasAttribute('aria-invalid')) {
+                validateEmail();
+            }
+        });
+        emailInput.addEventListener('blur', () => {
+            if (emailInput.value.trim() !== '') {
+                validateEmail();
+            }
+        });
     }
 
     if (phoneInput) {
-        phoneInput.addEventListener('input', () => {
-            const cursorAtEnd = phoneInput.selectionStart === phoneInput.value.length;
-            const formatted = formatRussianPhone(phoneInput.value);
-            phoneInput.value = formatted;
-            if (cursorAtEnd) {
-                phoneInput.setSelectionRange(formatted.length, formatted.length);
+        phoneInput.addEventListener('keydown', (event) => {
+            if (event.key !== 'Backspace') {
+                return;
             }
-            validatePhone();
+            const start = phoneInput.selectionStart;
+            const end = phoneInput.selectionEnd;
+            if (start === null || start !== end || start === 0) {
+                return;
+            }
+
+            const currentVal = phoneInput.value;
+            const prevChar = currentVal[start - 1];
+            if (!/\D/.test(prevChar)) {
+                return;
+            }
+
+            event.preventDefault();
+            const allDigits = extractPhoneDigits(currentVal).slice(0, 11);
+            const digitsLeft = countNormalizedDigitsBeforeCursor(currentVal, start);
+
+            if (digitsLeft <= 1 || allDigits.length <= 1) {
+                phoneInput.value = '';
+            } else {
+                const nextDigits =
+                    allDigits.slice(0, digitsLeft - 1) + allDigits.slice(digitsLeft);
+                if (nextDigits.length <= 1) {
+                    phoneInput.value = '';
+                } else {
+                    const formatted = formatRussianPhoneFromDigits(nextDigits);
+                    const nextPos = findCursorPositionAfterDigitCount(formatted, digitsLeft - 1);
+                    phoneInput.value = formatted;
+                    phoneInput.setSelectionRange(nextPos, nextPos);
+                }
+            }
+
+            if (phoneInput.hasAttribute('aria-invalid')) {
+                validatePhone();
+            }
+        });
+
+        phoneInput.addEventListener('input', (event) => {
+            const rawVal = phoneInput.value;
+            const cursor = phoneInput.selectionStart ?? rawVal.length;
+            const normalizedDigits = extractPhoneDigits(rawVal).slice(0, 11);
+
+            if (
+                event.inputType &&
+                event.inputType.startsWith('delete') &&
+                normalizedDigits.length <= 1
+            ) {
+                phoneInput.value = '';
+            } else {
+                const targetDigitsLeft = countNormalizedDigitsBeforeCursor(rawVal, cursor);
+                const formatted = formatRussianPhoneFromDigits(normalizedDigits);
+                const nextPos = findCursorPositionAfterDigitCount(formatted, targetDigitsLeft);
+                phoneInput.value = formatted;
+                phoneInput.setSelectionRange(nextPos, nextPos);
+            }
+
+            if (phoneInput.hasAttribute('aria-invalid')) {
+                validatePhone();
+            }
+        });
+
+        phoneInput.addEventListener('blur', () => {
+            if (phoneInput.value.trim() !== '') {
+                validatePhone();
+            }
         });
     }
 
@@ -311,6 +487,9 @@ function setupOrderForm(formElement) {
         productSelect.addEventListener('change', () => {
             validateProduct();
             updateOrderPreview();
+            if (quantityInput && quantityInput.disabled) {
+                clearFieldError(quantityInput, quantityError);
+            }
         });
     }
 
@@ -325,27 +504,31 @@ function setupOrderForm(formElement) {
         });
     }
 
+    if (dateInput) {
+        dateInput.addEventListener('change', validateDate);
+        dateInput.addEventListener('input', () => {
+            if (dateInput.hasAttribute('aria-invalid')) {
+                validateDate();
+            }
+        });
+    }
+
     if (agreementInput) {
         agreementInput.addEventListener('change', validateAgreement);
     }
 
     formElement.addEventListener('reset', () => {
-        clearFieldError(nameInput, nameError);
-        clearFieldError(emailInput, emailError);
-        clearFieldError(phoneInput, phoneError);
-        clearFieldError(productSelect, productError);
-        clearFieldError(topicSelect, topicError);
-        clearFieldError(quantityInput, quantityError);
-        clearFieldError(agreementInput, agreementError);
-        if (quantityInput) {
-            quantityInput.disabled = false;
-        }
-        setFormStatus('', '');
-        window.setTimeout(updateOrderPreview, 0);
+        clearAllErrorsAndMessages();
+        hideGlobalSuccessBanner();
+        window.setTimeout(() => {
+            clearAllErrorsAndMessages();
+            updateOrderPreview();
+        }, 0);
     });
 
     formElement.addEventListener('submit', (event) => {
         event.preventDefault();
+        hideGlobalSuccessBanner();
 
         const isNameValid = validateName();
         const isEmailValid = validateEmail();
@@ -353,6 +536,7 @@ function setupOrderForm(formElement) {
         const isProductValid = validateProduct();
         const isTopicValid = validateTopic();
         const isQuantityValid = validateQuantity();
+        const isDateValid = validateDate();
         const isAgreementValid = validateAgreement();
 
         const isFormValid =
@@ -362,6 +546,7 @@ function setupOrderForm(formElement) {
             isProductValid &&
             isTopicValid &&
             isQuantityValid &&
+            isDateValid &&
             isAgreementValid;
 
         if (!isFormValid) {
@@ -413,26 +598,26 @@ function setupOrderForm(formElement) {
 
         const confirmationText = `Заявка №${orderNumber} (${orderTitle}${orderAmountText}) принята! Это учебная демонстрация — данные на сервер не отправляются.`;
 
-        formElement.reset();
-        setFormStatus(confirmationText, 'success');
-
-        const pageSuccessBanner = document.querySelector('#success-message');
-        if (pageSuccessBanner) {
-            pageSuccessBanner.textContent = confirmationText;
-            pageSuccessBanner.hidden = false;
-        }
-
         const parentDialog = formElement.closest('dialog');
+        formElement.reset();
+
         if (parentDialog && parentDialog.open) {
             parentDialog.close();
+            const pageSuccessBanner = document.querySelector('#success-message');
+            if (pageSuccessBanner) {
+                pageSuccessBanner.textContent = confirmationText;
+                pageSuccessBanner.hidden = false;
+            }
             if (typeof showToast === 'function') {
                 showToast(`Заявка №${orderNumber} оформлена!`);
             }
-            if (pageSuccessBanner) {
-                pageSuccessBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-        } else if (formMessage) {
-            formMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+            window.setTimeout(() => {
+                setFormStatus(confirmationText, 'success');
+                if (formMessage) {
+                    formMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 0);
         }
     });
 }

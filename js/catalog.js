@@ -16,7 +16,7 @@ function parseOptionalPrice(rawValue) {
         return null;
     }
     const parsed = Number(trimmed);
-    if (!Number.isFinite(parsed) || parsed < 0) {
+    if (!Number.isFinite(parsed)) {
         return null;
     }
     return parsed;
@@ -266,9 +266,13 @@ function handleCardContainerClick(event, onStateMutated) {
             return;
         }
         if (typeof addToCart === 'function') {
-            addToCart(selectedProduct.id, 1);
+            const result = addToCart(selectedProduct.id, 1);
             if (typeof showToast === 'function') {
-                showToast(`Добавлено в корзину: «${selectedProduct.title}»`);
+                if (result && result.ok === false && result.reason === 'limit') {
+                    showToast(`В корзине уже максимум (10 шт.) для «${selectedProduct.title}»`);
+                } else if (!result || result.ok !== false) {
+                    showToast(`Добавлено в корзину: «${selectedProduct.title}»`);
+                }
             }
         } else {
             console.log(`Товар добавлен в корзину: ${selectedProduct.title}`);
@@ -452,6 +456,7 @@ function initCatalogPage() {
         catalogState.onlyAvailable = false;
         catalogState.onlyFavorites = false;
         catalogState.page = 1;
+        catalogState.perPage = 6;
 
         if (searchInput) {
             searchInput.value = '';
@@ -461,6 +466,9 @@ function initCatalogPage() {
         }
         if (sortSelect) {
             sortSelect.value = 'default';
+        }
+        if (perPageSelect) {
+            perPageSelect.value = '6';
         }
         if (priceFromInput) {
             priceFromInput.value = '';
@@ -473,6 +481,10 @@ function initCatalogPage() {
         }
         if (onlyFavoritesInput) {
             onlyFavoritesInput.checked = false;
+        }
+
+        if (window.location.search || window.location.hash) {
+            window.history.replaceState(null, '', window.location.pathname);
         }
 
         updateCatalog();

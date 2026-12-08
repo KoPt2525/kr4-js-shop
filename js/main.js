@@ -64,16 +64,46 @@ function initProductDetailPage() {
 
     const params = new URLSearchParams(window.location.search);
     const rawId = params.get('id');
-    const targetId = rawId !== null && rawId.trim() !== '' ? Number(rawId) : 1;
-    const selectedProduct = findProductById(products, targetId) || products[0];
+    const notFoundBlock = document.querySelector('[data-product-not-found]');
+    const specsSection = document.querySelector('[data-product-specs-section]');
+    const asideInfo = document.querySelector('[data-product-aside]');
+    const breadcrumbCurrent = document.querySelector('[data-product-breadcrumb]');
+
+    let selectedProduct = null;
+    if (rawId === null || rawId.trim() === '') {
+        selectedProduct = products[0];
+    } else {
+        const parsedId = Number(rawId);
+        if (Number.isInteger(parsedId) && parsedId > 0) {
+            selectedProduct = findProductById(products, parsedId) || null;
+        }
+    }
 
     if (!selectedProduct) {
+        document.title = 'Товар не найден — OnlyFollowers';
+        if (breadcrumbCurrent) {
+            breadcrumbCurrent.textContent = 'Товар не найден';
+        }
+        detailRoot.hidden = true;
+        if (specsSection) {
+            specsSection.hidden = true;
+        }
+        if (asideInfo) {
+            asideInfo.hidden = true;
+        }
+        if (notFoundBlock) {
+            notFoundBlock.hidden = false;
+        }
         return;
+    }
+
+    detailRoot.hidden = false;
+    if (notFoundBlock) {
+        notFoundBlock.hidden = true;
     }
 
     document.title = `${selectedProduct.title} — OnlyFollowers`;
 
-    const breadcrumbCurrent = document.querySelector('[data-product-breadcrumb]');
     if (breadcrumbCurrent) {
         breadcrumbCurrent.textContent = selectedProduct.title;
     }
@@ -167,8 +197,12 @@ function initProductDetailPage() {
             addToCartBtn.textContent = 'Добавить в корзину';
             addToCartBtn.addEventListener('click', () => {
                 if (typeof addToCart === 'function') {
-                    addToCart(selectedProduct.id, 1);
-                    showToast(`Добавлено в корзину: «${selectedProduct.title}»`);
+                    const result = addToCart(selectedProduct.id, 1);
+                    if (result && result.ok === false && result.reason === 'limit') {
+                        showToast(`В корзине уже максимум (10 шт.) для «${selectedProduct.title}»`);
+                    } else if (!result || result.ok !== false) {
+                        showToast(`Добавлено в корзину: «${selectedProduct.title}»`);
+                    }
                 }
             });
         }

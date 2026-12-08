@@ -64,6 +64,12 @@
         <span class="breadcrumbs__current" data-product-breadcrumb aria-current="page">Трое котят</span>
     </nav>
 
+    <section class="section catalog-empty" data-product-not-found hidden>
+        <h1 class="section__title">Товар не найден</h1>
+        <p class="catalog-empty__text">Фотография с указанным идентификатором отсутствует в каталоге.</p>
+        <a class="button button--primary" href="catalog.html">Перейти в каталог</a>
+    </section>
+
     <article class="product" data-product-detail>
         <div class="product__media">
             <span class="badge badge--hit product__badge" data-product-badge>Хит</span>
@@ -99,7 +105,7 @@
         </div>
     </article>
 
-    <section class="section">
+    <section class="section" data-product-specs-section>
         <div class="table-wrapper" role="region" aria-label="Характеристики товара" tabindex="0">
             <table class="product-table">
                 <caption class="product-table__caption">Характеристики фото</caption>
@@ -147,7 +153,7 @@
         </div>
     </section>
 
-    <aside class="aside-info">
+    <aside class="aside-info" data-product-aside>
         <h2 class="aside-info__title">Как получить фото</h2>
         <p class="aside-info__text">
             После оформления заявки менеджер пришлёт ссылку на оплату,
